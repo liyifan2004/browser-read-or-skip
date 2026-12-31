@@ -2,20 +2,20 @@
   "variant": "before",
   "root": "/tmp/br1-baseline-avn3Wg",
   "extensionVersion": "1.2.1",
-  "capturedAt": "2026-12-31T19:35:36.532Z",
+  "capturedAt": "2026-12-31T19:48:51.844Z",
   "method": "真实 Google Chrome（Playwright headless）渲染扩展页面 HTML/CSS/JS；chrome.* 使用本地模拟层注入，状态通过 store/hudState 显式给出；未访问网络、未调用真实 API、未使用真实 Key。HUD 通过本地 HTTP 夹具页按注入清单加载内容脚本。",
   "entries": [
     {
       "file": "options_firstrun_top_dark_960.png",
       "page": "options",
-      "state": "首次打开（空设置）顶部视图",
-      "notes": "无同意面板，直接显示连接面板（审计基线）"
+      "state": "首次打开（空设置）顶部视图（含页头版本号）",
+      "notes": "无同意面板，直接显示连接面板（审计基线）；页头版本 v1.0.0 · Jev latest"
     },
     {
       "file": "options_connection_panel_dark_960.png",
       "page": "options",
-      "state": "模型连接面板（已同意、已填 Key）",
-      "notes": "旧文案称 Key 不会上传到任何第三方；版本显示 v1.0.0"
+      "state": "模型连接面板（已同意、已填 Key；本图为面板裁切，不含页头版本号）",
+      "notes": "旧文案称 Key 不会上传到任何第三方；版本号在页头（见 options_firstrun_top 截图）"
     },
     {
       "file": "options_privacy_panel_dark_960.png",

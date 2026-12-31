@@ -189,9 +189,9 @@
 /* 底栏：只留一个主按钮「重新评估」和一个关闭 */
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin-top: 12px; padding: 8px 16px 12px; border-top: 1px solid var(--rs-border); }
-.footmeta { font-size: 12px; color: var(--rs-text-2); display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden;
+.footmeta { font-size: 12px; line-height: 1.5; color: var(--rs-text-2); display: block; flex: 1; min-width: 0; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
-.footmeta .sep { opacity: .4; }
+.footmeta .sep { opacity: .4; margin: 0 4px; }
 .footactions { display: flex; gap: 8px; flex: none; }
 .tbtn {
   font-size: 12px; font-family: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer;
@@ -300,7 +300,6 @@
 
   function decorateLocalOnly(result) {
     result.localOnly = true;
-    result.reason = "仅本地模式：未发送页面内容。" + (result.reason || "");
     return result;
   }
 

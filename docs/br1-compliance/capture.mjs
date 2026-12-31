@@ -268,8 +268,10 @@ async function captureOptions() {
     await page.waitForTimeout(150);
     await shot(page, "options_firstrun_top_dark_960.png", {
       page: "options",
-      state: "首次打开（空设置）顶部视图",
-      notes: isAfter ? "显示首次同意面板（默认仅标题与摘要）与隐私说明" : "无同意面板，直接显示连接面板（审计基线）"
+      state: "首次打开（空设置）顶部视图（含页头版本号）",
+      notes: isAfter
+        ? "显示首次同意面板（默认仅标题与摘要）与隐私说明；页头版本 v1.2.1 · jev-latest"
+        : "无同意面板，直接显示连接面板（审计基线）；页头版本 v1.0.0 · Jev latest"
     });
     if (errors.length) console.warn("options firstrun errors:", errors);
     await context.close();
@@ -290,10 +292,10 @@ async function captureOptions() {
     entries.push({
       file: "options_connection_panel_dark_960.png",
       page: "options",
-      state: "模型连接面板（已同意、已填 Key）",
+      state: "模型连接面板（已同意、已填 Key；本图为面板裁切，不含页头版本号）",
       notes: isAfter
-        ? "文案改为 Key 仅发往 api.typesafe.ai；正文默认不发送；版本号动态 1.2.1 + 原始模型 ID；Key 状态徽标"
-        : "旧文案称 Key 不会上传到任何第三方；版本显示 v1.0.0"
+        ? "文案改为 Key 仅发往 api.typesafe.ai；正文默认不发送；Key 状态徽标；版本号在页头（见 options_firstrun_top 截图）"
+        : "旧文案称 Key 不会上传到任何第三方；版本号在页头（见 options_firstrun_top 截图）"
     });
     await context.close();
   }
@@ -416,11 +418,16 @@ function popupHudState(source, over = {}) {
     }
   };
   if (source === "heuristic") {
+    const relevance = 0;
+    const novelty = 50;
+    const credibility = 55;
+    const timelessness = 62;
     base.result = Object.assign(base.result, {
       verdict: "skip",
-      relevance: 0,
-      novelty: 50,
-      credibility: 55,
+      relevance,
+      novelty,
+      credibility,
+      timelessness,
       value: "low",
       valueKey: "low",
       contentType: "other",
@@ -429,8 +436,8 @@ function popupHudState(source, over = {}) {
       elapsedMs: null,
       reason:
         VARIANT === "after"
-          ? "本地初判（不作最终结论）：相关度约 50%，可信度约 55%。"
-          : "本地快速估算（模型结果加载中）：相关度约 0%，可信度约 55%。"
+          ? `本地初判（不作最终结论）：相关度约 ${relevance}%，可信度约 ${credibility}%。`
+          : `本地快速估算（模型结果加载中）：相关度约 ${relevance}%，可信度约 ${credibility}%。`
     });
     base.busy = true;
   }

@@ -2,20 +2,20 @@
   "variant": "after",
   "root": "/Users/liyifan/Projects/browser-read-or-skip-br1",
   "extensionVersion": "1.2.1",
-  "capturedAt": "2026-12-31T19:37:27.263Z",
+  "capturedAt": "2026-12-31T19:48:19.465Z",
   "method": "真实 Google Chrome（Playwright headless）渲染扩展页面 HTML/CSS/JS；chrome.* 使用本地模拟层注入，状态通过 store/hudState 显式给出；未访问网络、未调用真实 API、未使用真实 Key。HUD 通过本地 HTTP 夹具页按注入清单加载内容脚本。",
   "entries": [
     {
       "file": "options_firstrun_top_dark_960.png",
       "page": "options",
-      "state": "首次打开（空设置）顶部视图",
-      "notes": "显示首次同意面板（默认仅标题与摘要）与隐私说明"
+      "state": "首次打开（空设置）顶部视图（含页头版本号）",
+      "notes": "显示首次同意面板（默认仅标题与摘要）与隐私说明；页头版本 v1.2.1 · jev-latest"
     },
     {
       "file": "options_connection_panel_dark_960.png",
       "page": "options",
-      "state": "模型连接面板（已同意、已填 Key）",
-      "notes": "文案改为 Key 仅发往 api.typesafe.ai；正文默认不发送；版本号动态 1.2.1 + 原始模型 ID；Key 状态徽标"
+      "state": "模型连接面板（已同意、已填 Key；本图为面板裁切，不含页头版本号）",
+      "notes": "文案改为 Key 仅发往 api.typesafe.ai；正文默认不发送；Key 状态徽标；版本号在页头（见 options_firstrun_top 截图）"
     },
     {
       "file": "options_privacy_panel_dark_960.png",

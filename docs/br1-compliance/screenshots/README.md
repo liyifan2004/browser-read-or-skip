@@ -13,8 +13,8 @@
 
 | 主题 / 对应编号 | before（`before/`） | after（`after/`） |
 | --- | --- | --- |
-| 设置页首次打开（compliance §4 首次告知；UX P0 首次引导） | `options_firstrun_top_dark_960.png` — 无同意面板，直接显示连接面板；默认正文摘录 | `options_firstrun_top_dark_960.png` — 首次同意面板（默认仅标题与摘要/可选正文/不发送）+ 隐私政策链接；保存按钮禁用 |
-| 设置页连接面板文案与版本（compliance §3.3/§4；UX P0 矛盾文案、P1 版本） | `options_connection_panel_dark_960.png` — “不会上传到任何第三方”；`v1.0.0 · Jev latest` | `options_connection_panel_dark_960.png` — “随请求发送给 api.typesafe.ai”；正文默认不发送；`v1.2.1 · jev-latest`；Key 状态徽标 |
+| 设置页首次打开（compliance §4 首次告知；UX P0 首次引导、P1 版本号） | `options_firstrun_top_dark_960.png` — 无同意面板，直接显示连接面板；默认正文摘录；页头 `v1.0.0 · Jev latest` | `options_firstrun_top_dark_960.png` — 首次同意面板（默认仅标题与摘要/可选正文/不发送）+ 隐私政策链接；保存按钮禁用；页头 `v1.2.1 · jev-latest` |
+| 设置页连接面板文案（compliance §3.3/§4；UX P0 矛盾文案） | `options_connection_panel_dark_960.png` — “不会上传到任何第三方”（本图为面板裁切，版本号见上方页头截图） | `options_connection_panel_dark_960.png` — “随请求发送给 api.typesafe.ai”；正文默认不发送；Key 状态徽标（本图为面板裁切，版本号见上方页头截图） |
 | 隐私与发送（compliance §4 默认模式/披露；UX P0 默认值） | `options_privacy_panel_dark_960.png` — 旧「页面浮层」组内默认「正文摘录（推荐）」 | `options_privacy_panel_dark_960.png` — 独立「隐私与发送」；默认「仅标题与摘要」；新增「不发送（仅本地初判）」；披露发送字段 |
 | 用量与数据 / 危险操作（UX P0 恢复默认无确认） | `options_data_panel_dark_960.png`、`options_reset_after_click_dark_960.png` — 点击恢复默认立即执行，提示「记得保存」 | `options_data_panel_dark_960.png`、`options_reset_confirm_dark_960.png` — 清空缓存显示条数；恢复默认展开内联确认条，确认前不改数据 |
 | 设置页保存模型（UX P0 自动保存文案矛盾） | `options_savebar_clean_dark_960.png` — 文案「修改后会自动保存」，按钮始终可点 | `options_savebar_clean_dark_960.png` — 文案「修改后点右下角「保存并应用」」，无修改时按钮禁用 |
