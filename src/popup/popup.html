@@ -30,14 +30,25 @@
       <div class="loading" id="loading"><span class="spin"></span>正在读取当前页面…</div>
       <div class="verdictwrap" id="verdictwrap" hidden>
         <div class="vtext">
-          <div class="vlabel" id="vlabel">—</div>
+          <div class="vhead">
+            <div class="vlabel" id="vlabel">—</div>
+            <span class="layer" id="layer" hidden></span>
+          </div>
           <div class="vreason" id="vreason"></div>
+          <div class="evalstatus" id="evalstatus" hidden></div>
         </div>
         <span class="score" id="score"></span>
       </div>
       <div class="metrics" id="metrics" hidden></div>
       <div class="chips" id="chips" hidden></div>
       <div class="metaline" id="metaline" hidden></div>
+    </section>
+
+    <section class="guide" id="guide" hidden>
+      <div class="gtitle" id="guideTitle"></div>
+      <div class="gdesc" id="guideDesc"></div>
+      <button id="guideAction" class="btn primary">打开设置</button>
+      <a id="guidePolicy" class="gpolicy" href="#" target="_blank" rel="noreferrer">查看隐私政策</a>
     </section>
 
     <section class="unsupported" id="unsupported" hidden>
@@ -51,16 +62,17 @@
       <div class="udesc" id="udesc"></div>
     </section>
 
-    <section class="toggles">
+    <section class="toggles" id="toggles">
       <label class="row">
-        <span class="rlabel">页面浮层<small>打开网页时显示判定卡片</small></span>
+        <span class="rlabel">页面浮层<small>在页面右下角显示判定卡片</small></span>
         <input type="checkbox" id="tg-hud" class="sw" />
       </label>
       <label class="row">
-        <span class="rlabel">搜索结果标注<small>在 Google / 必应 / 百度 结果上打等级</small></span>
+        <span class="rlabel">搜索结果标注<small>需要授权访问搜索引擎页面</small></span>
         <input type="checkbox" id="tg-serp" class="sw" />
       </label>
     </section>
+    <p class="toghint" id="serpHint" hidden></p>
 
     <section class="row unblock" id="unblockRow" hidden>
       <span class="rlabel" id="unblockLabel">此站点已跳过评估<small id="unblockHost"></small></span>
@@ -75,7 +87,7 @@
     <section class="stats" id="stats"></section>
   </main>
 
-  <footer class="bottom">
+  <footer class="bottom" id="footer">
     <button id="reeval" class="btn primary">重新评估</button>
   </footer>
 

@@ -8,8 +8,9 @@
  *
  * 只断言包的内容，不关心压缩算法——那是 pack.mjs 自己的实现细节。
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "../harness/registry.mjs";
 import * as a from "../harness/assert.mjs";
@@ -44,6 +45,20 @@ function listZipEntries() {
 }
 
 describe("商店发布包（tools/pack.mjs）", () => {
+  function makeTempRoot() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rs-pack-test-"));
+    for (const f of ["manifest.json", "README.md", "LICENSE"]) {
+      const src = path.join(ROOT, f);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, f));
+    }
+    fs.cpSync(path.join(ROOT, "src"), path.join(dir, "src"), {
+      recursive: true,
+      filter: (src) => !src.endsWith(path.sep + "config.js")
+    });
+    fs.cpSync(path.join(ROOT, "icons"), path.join(dir, "icons"), { recursive: true });
+    return dir;
+  }
+
   it("打包自检通过", () => {
     // pack.mjs --check 自检不通过时会以非 0 退出码结束
     const out = execFileSync(process.execPath, [path.join(ROOT, "tools", "pack.mjs"), "--check"], {
@@ -51,6 +66,51 @@ describe("商店发布包（tools/pack.mjs）", () => {
       encoding: "utf8"
     });
     a.ok(out.includes("自检通过"), "自检应报告通过，实际输出：\n" + out);
+    a.includes(out, "内容扫描通过", "自检应包含内容密钥扫描");
+  });
+
+  it("内容扫描：假 Key / 私钥会被拦住，且不写出 zip、不回显完整密钥", () => {
+    const dir = makeTempRoot();
+    try {
+      const fakeKey = "apikey_FAKEKEY1234567890ABCD";
+      fs.appendFileSync(
+        path.join(dir, "src/lib/constants.js"),
+        `\n// test fixture secret\nconst __fake = "${fakeKey}";\n`
+      );
+      fs.appendFileSync(
+        path.join(dir, "src/lib/jev.js"),
+        "\n// test fixture key\nconst __pem = `-----BEGIN PRIVATE KEY-----`;\n"
+      );
+      const res = spawnSync(process.execPath, [path.join(ROOT, "tools", "pack.mjs"), "--root", dir], {
+        cwd: ROOT,
+        encoding: "utf8"
+      });
+      const output = (res.stdout || "") + (res.stderr || "");
+      a.notEqual(res.status, 0, "命中密钥模式时打包必须失败");
+      a.includes(output, "内容扫描命中 TypeSafe API Key", output);
+      a.includes(output, "src/lib/constants.js");
+      a.includes(output, "内容扫描命中 PEM private key", output);
+      a.includes(output, "src/lib/jev.js");
+      a.notIncludes(output, fakeKey, "日志不得回显完整假 Key");
+      a.equal(fs.existsSync(path.join(dir, "read-or-skip.zip")), false, "失败时不得写出 zip");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("内容扫描：仓库等价副本（含 apikey_xxxxxxxx_xxxxxxxx 占位符）应通过", () => {
+    const dir = makeTempRoot();
+    try {
+      const res = spawnSync(process.execPath, [path.join(ROOT, "tools", "pack.mjs"), "--root", dir, "--check"], {
+        cwd: ROOT,
+        encoding: "utf8"
+      });
+      const output = (res.stdout || "") + (res.stderr || "");
+      a.equal(res.status, 0, output);
+      a.includes(output, "内容扫描通过");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("zip 是合法归档且不含本地密钥文件", () => {

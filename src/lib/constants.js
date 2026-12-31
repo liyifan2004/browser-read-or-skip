@@ -6,6 +6,49 @@
   RS.API_URL = "https://api.typesafe.ai/v1/systemone";
   RS.DEFAULT_MODEL = "jev-latest";
 
+  /* ---------- 隐私与同意 ---------- */
+  // 同意版本号：与 DEFAULT_SETTINGS.consentVersion 比较，低于此值视为尚未同意。
+  RS.CONSENT_VERSION = 1;
+  // 仓库根目录 PRIVACY.md 的公网 HTTPS 地址（Dashboard 隐私政策字段可填同一地址）。
+  RS.PRIVACY_URL = "https://github.com/liyifan2004/browser-read-or-skip/blob/main/PRIVACY.md";
+
+  /**
+   * 按需注入的脚本清单（单一事实源）。
+   * 全站静态 content_scripts 已移除：HUD 由 activeTab + scripting 在用户主动触发时注入，
+   * SERP 由 optional_host_permissions 授权后通过 scripting.registerContentScripts 注册。
+   */
+  RS.HUD_SCRIPTS = [
+    "src/lib/namespace.js",
+    "src/lib/constants.js",
+    "src/lib/engines.js",
+    "src/lib/storage.js",
+    "src/lib/heuristics.js",
+    "src/lib/extract.js",
+    "src/content/hud.js"
+  ];
+  RS.SERP_SCRIPTS = [
+    "src/lib/namespace.js",
+    "src/lib/constants.js",
+    "src/lib/engines.js",
+    "src/lib/storage.js",
+    "src/lib/heuristics.js",
+    "src/content/serp.js"
+  ];
+  RS.SERP_SCRIPT_ID = "rs-serp";
+
+  /** 用户是否已在首次设置里明确同意数据发送 */
+  RS.hasConsent = function (settings) {
+    return !!settings && Number(settings.consentVersion) >= RS.CONSENT_VERSION;
+  };
+
+  /** 是否允许把页面数据发往远程模型（同意 + 总开关 + 非仅本地模式） */
+  RS.remoteEnabled = function (settings) {
+    if (!settings) return false;
+    if (settings.enabled === false) return false;
+    if ((settings.privacyMode || "titles") === "none") return false;
+    return RS.hasConsent(settings);
+  };
+
   /* ---------- 判定枚举 ---------- */
   // rank 越大越"值得读"，用于排序 / 比较 / 徽章配色
   // 判定三色只用于结论（判定词 / 综合分刻度 / 角标圆点），数值条一律用 accent 色相
@@ -79,7 +122,7 @@
   RS.SOURCE_LABEL = {
     jev: "模型评估",
     cache: "缓存结果",
-    heuristic: "初判",
+    heuristic: "本地初判",
     partial: "搜索结果预判"
   };
 
@@ -87,6 +130,9 @@
   RS.DEFAULT_SETTINGS = {
     apiKey: "",
     model: RS.DEFAULT_MODEL,
+
+    // 首次同意：0 = 尚未同意；用户完成首次设置后写入 RS.CONSENT_VERSION
+    consentVersion: 0,
 
     // 关注主题：相关度以此为准
     topics: ["AI / 大模型", "浏览器扩展开发", "前端工程"],
@@ -96,12 +142,12 @@
     hudAutoCollapseMs: 9000,
     hudPosition: "bottom-right",
 
-    // 搜索结果页标注
-    annotateSerp: true,
+    // 搜索结果页标注（需要用户授权 optional_host_permissions，默认关闭）
+    annotateSerp: false,
     serpMaxResults: 8,
 
-    // 隐私：full = 发送正文摘录；titles = 只发送标题与摘要
-    privacyMode: "full",
+    // 隐私：titles = 只发送标题与摘要（默认）；full = 发送正文摘录；none = 仅本地初判
+    privacyMode: "titles",
     excerptChars: 6000,
 
     // 跳过评估的站点：纯域名条目按主机名精确匹配（子域也算），
@@ -171,7 +217,8 @@
     REQUEST_STATE: "RS_REQUEST_STATE",
     RESULT_UPDATE: "RS_RESULT_UPDATE",
     GET_SETTINGS: "RS_GET_SETTINGS",
-    OPEN_OPTIONS: "RS_OPEN_OPTIONS"
+    OPEN_OPTIONS: "RS_OPEN_OPTIONS",
+    SYNC_SCRIPTS: "RS_SYNC_SCRIPTS"
   };
 
   /* ---------- 存储键 ---------- */

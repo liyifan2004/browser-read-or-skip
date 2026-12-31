@@ -83,6 +83,10 @@
         }
       }
     }
+    // 隐私模式只接受三个已知枚举值；未知值退回当前默认（titles）
+    if (!["full", "titles", "none"].includes(out.privacyMode)) {
+      out.privacyMode = def.privacyMode;
+    }
     return out;
   }
 

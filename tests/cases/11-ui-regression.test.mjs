@@ -282,7 +282,10 @@ describe("UI 回归 / QA 复核固化的契约", () => {
     const env = createEnv({
       url: "https://www.google.com/search?q=qa",
       html: SERP_FIXTURE,
-      chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, results: {} }) }
+      chromeOpts: {
+        store: { "rs.settings": { consentVersion: 1, apiKey: "apikey_test", annotateSerp: true } },
+        onRuntimeSendMessage: () => Promise.resolve({ ok: true, results: {} })
+      }
     });
     // 记录 createElement 次序：style 节点必须先于第一枚徽章创建，
     // 否则徽章会以无样式状态插入（裸奔）后才补样式。
@@ -313,7 +316,10 @@ describe("UI 回归 / QA 复核固化的契约", () => {
     const env = createEnv({
       url: "https://www.google.com/search?q=qa",
       html: SERP_FIXTURE,
-      chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, results: {} }) }
+      chromeOpts: {
+        store: { "rs.settings": { consentVersion: 1, apiKey: "apikey_test", annotateSerp: true } },
+        onRuntimeSendMessage: () => Promise.resolve({ ok: true, results: {} })
+      }
     });
     loadContentScript(env, 1);
     // 徽章本体在 shadow root 里，light DOM 只有 .rs-serp-host 宿主

@@ -2,6 +2,19 @@
  * chrome.* API 模拟层。
  * 覆盖扩展实际用到的全部 API，并把调用记录进 log 供断言。
  */
+import fs from "node:fs";
+import path from "node:path";
+import url from "node:url";
+
+const MANIFEST_FILE = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..", "..", "manifest.json");
+function realManifestVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(MANIFEST_FILE, "utf8")).version;
+  } catch (e) {
+    return "0.0.0";
+  }
+}
+
 export function makeChrome(opts = {}) {
   const store = Object.assign({}, opts.store || {});
   const tabs = opts.tabs || [{ id: 1, active: true, url: opts.activeUrl || "https://example.com/a" }];
@@ -13,7 +26,10 @@ export function makeChrome(opts = {}) {
     openOptions: 0,
     runtimeSendMessage: [],
     tabsSendMessage: [],
-    tabsQuery: 0
+    tabsQuery: 0,
+    scriptingExecuted: [],
+    permissionRequests: [],
+    registeredScripts: []
   };
 
   const listeners = {
@@ -21,8 +37,18 @@ export function makeChrome(opts = {}) {
     storageChanged: [],
     command: [],
     installed: [],
-    startup: []
+    startup: [],
+    permissionAdded: [],
+    permissionRemoved: []
   };
+
+  let permissionsGranted = opts.permissionsGranted !== undefined ? !!opts.permissionsGranted : false;
+  const registeredScripts = [];
+
+  function snapshotRegistered() {
+    log.registeredScripts = registeredScripts.map((s) => JSON.parse(JSON.stringify(s)));
+    return registeredScripts;
+  }
 
   function pick(keys) {
     if (keys == null) return Object.assign({}, store);
@@ -106,11 +132,76 @@ export function makeChrome(opts = {}) {
         return undefined;
       },
       getURL: (p) => "chrome-extension://readorskip/" + String(p).replace(/^\/+/, ""),
+      getManifest: () => ({ version: opts.manifestVersion || realManifestVersion() }),
       openOptionsPage() {
         log.openOptions++;
         return undefined;
       },
       lastError: undefined
+    },
+
+    scripting: {
+      async executeScript(details) {
+        log.scriptingExecuted.push(JSON.parse(JSON.stringify(details || {})));
+        if (typeof opts.onExecuteScript === "function") return opts.onExecuteScript(details);
+        return [];
+      },
+      async registerContentScripts(defs) {
+        for (const d of defs || []) {
+          const i = registeredScripts.findIndex((s) => s.id === d.id);
+          if (i >= 0) registeredScripts.splice(i, 1);
+          registeredScripts.push(JSON.parse(JSON.stringify(d)));
+        }
+        snapshotRegistered();
+      },
+      async updateContentScripts(defs) {
+        for (const d of defs || []) {
+          const i = registeredScripts.findIndex((s) => s.id === d.id);
+          if (i >= 0) registeredScripts.splice(i, 1);
+          registeredScripts.push(JSON.parse(JSON.stringify(d)));
+        }
+        snapshotRegistered();
+      },
+      async unregisterContentScripts(filter) {
+        const ids = (filter && filter.ids) || [];
+        for (const id of ids) {
+          const i = registeredScripts.findIndex((s) => s.id === id);
+          if (i >= 0) registeredScripts.splice(i, 1);
+        }
+        snapshotRegistered();
+      },
+      async getRegisteredContentScripts() {
+        return snapshotRegistered().map((s) => JSON.parse(JSON.stringify(s)));
+      }
+    },
+
+    permissions: {
+      async contains(query) {
+        log.permissionRequests.push({ op: "contains", query });
+        return permissionsGranted;
+      },
+      async request(query) {
+        log.permissionRequests.push({ op: "request", query });
+        const allowed = opts.permissionRequestResult !== undefined ? !!opts.permissionRequestResult : true;
+        if (allowed) {
+          const was = permissionsGranted;
+          permissionsGranted = true;
+          if (!was) emit(listeners.permissionAdded, { origins: (query && query.origins) || [] });
+        }
+        return allowed;
+      },
+      async remove(query) {
+        log.permissionRequests.push({ op: "remove", query });
+        permissionsGranted = false;
+        emit(listeners.permissionRemoved, { origins: (query && query.origins) || [] });
+        return true;
+      },
+      onAdded: {
+        addListener: (fn) => listeners.permissionAdded.push(fn)
+      },
+      onRemoved: {
+        addListener: (fn) => listeners.permissionRemoved.push(fn)
+      }
     },
 
     action: {

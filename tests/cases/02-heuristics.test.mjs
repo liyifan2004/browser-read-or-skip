@@ -218,6 +218,37 @@ describe("heuristics / 文本度量", () => {
     const v = ov("", "we use gpt-4 in production", ["GPT-4"]);
     a.gt(v, 0, "包含连字符的主题应能整体命中");
   });
+
+  it("topicOverlap：中文主题按二元组匹配，「浏览器扩展开发」能命中「浏览器扩展」", () => {
+    const env = boot();
+    const ov = env.win.RS.heuristics.topicOverlap;
+    const title = "浏览器扩展的 Service Worker 生命周期与状态持久化";
+    const body = "浏览器扩展的 Service Worker 生命周期取决于状态写进 chrome.storage。".repeat(30);
+    const v = ov(title, body, ["浏览器扩展开发"]);
+    a.gt(v, 0.4, "中文主题只差后缀时应判为相关，而不是 0");
+    a.gt(v, ov(title, body, ["量子计算"]), "相关主题必须高于无关主题");
+  });
+
+  it("scorePage：中文主题命中时初判相关度不再为 0，且理由标明不作最终结论", () => {
+    const env = boot();
+    const sp = env.win.RS.heuristics.scorePage;
+    const text = "浏览器扩展的 Service Worker 生命周期取决于状态写进 chrome.storage。".repeat(30);
+    const r = sp(
+      page({
+        url: "https://example.com/post/sw",
+        title: "浏览器扩展的 Service Worker 生命周期与状态持久化",
+        text,
+        charCount: text.length,
+        paragraphCount: 20,
+        headings: 4
+      }),
+      { topics: ["浏览器扩展开发"], minTextLength: 400 }
+    );
+    a.gte(r.relevance, 50, "中文主题命中后相关度应达到及格线，而不是 0%");
+    a.notEqual(r.verdict, "skip", "不应因为主题匹配失效把相关文章判成可以跳过");
+    a.includes(r.reason, "不作最终结论");
+    a.notIncludes(r.reason, "模型结果加载中");
+  });
 });
 
 describe("heuristics / isBlocked", () => {

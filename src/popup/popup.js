@@ -2,7 +2,7 @@
 (function (RS) {
   const $ = (id) => document.getElementById(id);
   let tabId = null;
-  let state = null;
+  let settings = null;
   let currentHost = "";
 
   // 启动失败必须给出可读原因。以前这里是 `init().catch(() => {})` ——
@@ -14,11 +14,12 @@
   });
 
   async function init() {
-    const settings = await RS.storage.getSettings();
+    settings = await RS.storage.getSettings();
     $("tg-hud").checked = settings.showHud !== false;
-    $("tg-serp").checked = settings.annotateSerp !== false;
-
+    $("tg-serp").checked = settings.annotateSerp === true;
+    $("guidePolicy").href = RS.PRIVACY_URL;
     bindToggles(settings);
+    $("gear").addEventListener("click", openOptions);
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     tabId = tab && tab.id;
@@ -28,35 +29,65 @@
       return;
     }
 
-    // 误点「屏蔽此站」必须有退路：当前站点在黑名单里时给出解除入口
-    currentHost = hostnameOf(tab && tab.url);
-    renderUnblockRow(settings);
-    renderPauseRow(settings, tab && tab.url);
+    const url = (tab && tab.url) || "";
+    const injectable = /^https?:/i.test(url);
+    if (!injectable) {
+      showUnsupported("浏览器内部页面", "内部页面、本地文件与扩展页都不允许扩展注入脚本。换个网页再试。");
+      return;
+    }
 
-    let res = null;
-    try {
-      res = await chrome.tabs.sendMessage(tabId, { type: "RS_GET_HUD_STATE" });
-    } catch (e) {
-      res = null;
+    // 首次同意之前不联系页面、不抽取正文、不发任何评估请求
+    if (!RS.hasConsent(settings)) {
+      showGuide(
+        "先确认数据怎么用",
+        "模型判定需要把当前页的地址与标题等信息发送给 api.typesafe.ai。默认只发送标题与摘要，不发送正文；也可以选择仅本地初判。",
+        "打开设置完成首次设置"
+      );
+      return;
+    }
+
+    // 已同意但没填 Key：不注入页面、不显示会误导的初判结论
+    if (!settings.apiKey && settings.privacyMode !== "none") {
+      showGuide(
+        "先填写 TypeSafe API Key",
+        "填写 Key 后模型才会给出最终结论；未配置前扩展只做本地初判，不会发送页面内容。",
+        "填写 API Key"
+      );
+      return;
+    }
+
+    // 误点「屏蔽此站」必须有退路：当前站点在黑名单里时给出解除入口
+    currentHost = hostnameOf(url);
+    renderUnblockRow(settings);
+    renderPauseRow(settings, url);
+
+    let res = await fetchHudState(tabId);
+    if (!res || !res.ok) {
+      // 没有静态全站注入：由用户主动打开弹窗（activeTab）时按需注入 HUD
+      const injected = await injectHud(tabId);
+      res = injected ? await waitForHudState(tabId) : await fetchHudState(tabId);
     }
 
     if (!res || !res.ok) {
-      // 为什么按「可注入的协议」判断，而不是列出各家的内部页面：
-      //
-      // 原来是一张黑名单 `/^(chrome|edge|about|chrome-extension|devtools):/`，
-      // 于是 brave:// / opera:// / vivaldi:// / view-source: / file:// 都被
-      // 归成「页面还没就绪」，提示用户「刷新后重试」—— 刷一万次也不会变。
-      //
-      // 扩展只往 http/https 注入（见 manifest 的 content_scripts.matches），
-      // 所以「可注入」本身就是一个白名单：不在里面的协议一律是内部页面。
-      // 换浏览器、加新协议都不用改这里。
-      const url = (tab && tab.url) || "";
-      const injectable = /^https?:/i.test(url);
       showUnsupported(
-        injectable ? "页面还没就绪" : "浏览器内部页面",
-        injectable
-          ? "扩展可能刚安装或刚更新，页面还没加载它。刷新后重试。"
-          : "内部页面、本地文件与扩展页都不允许扩展注入脚本。换个网页再试。"
+        "页面还没就绪",
+        "扩展可能刚安装或刚更新，页面还没加载它。刷新后重试。"
+      );
+    } else if (res.guide === "consent" || res.skipped === "consent" || (res.evalError && res.evalError.code === "NO_CONSENT")) {
+      showGuide(
+        "先确认数据怎么用",
+        "模型判定需要把当前页的地址与标题等信息发送给 api.typesafe.ai。默认只发送标题与摘要，不发送正文；也可以选择仅本地初判。",
+        "打开设置完成首次设置"
+      );
+    } else if (
+      res.guide === "nokey" ||
+      (res.evalError && res.evalError.code === "NO_KEY") ||
+      (res.result && res.result.source === "heuristic" && !settings.apiKey && settings.privacyMode !== "none")
+    ) {
+      showGuide(
+        "先填写 TypeSafe API Key",
+        "填写 Key 后模型才会给出最终结论；未配置前扩展只做本地初判，不会发送页面内容。",
+        "填写 API Key"
       );
     } else if (res.skipped === "serp") {
       showUnsupported("搜索结果页", "等级与可信度已经直接标在每条结果上，不再弹浮层。");
@@ -76,17 +107,39 @@
     } else if (!res.result) {
       showUnsupported("页面还没就绪", "页面已就绪，但还没有产生判定结果。点下方「重新评估」试试。");
     } else {
-      renderResult(res.result, res.page);
+      renderResult(res.result, res.page, {
+        busy: res.busy,
+        evalError: res.evalError,
+        localOnly: res.result.localOnly || settings.privacyMode === "none"
+      });
     }
 
     renderStats();
   }
 
-  function bindToggles(settings) {
+  function bindToggles() {
     $("tg-hud").addEventListener("change", (e) => RS.storage.saveSettings({ showHud: e.target.checked }));
-    $("tg-serp").addEventListener("change", (e) => RS.storage.saveSettings({ annotateSerp: e.target.checked }));
+    $("tg-serp").addEventListener("change", async (e) => {
+      const want = e.target.checked;
+      const hint = $("serpHint");
+      if (!want) {
+        hint.hidden = true;
+        await RS.storage.saveSettings({ annotateSerp: false });
+        notifyScriptSync();
+        return;
+      }
+      const granted = await requestSerpPermission();
+      if (!granted) {
+        e.target.checked = false;
+        hint.hidden = false;
+        hint.textContent = "需要授权访问搜索引擎页面才能开启结果页标注。";
+        return;
+      }
+      hint.hidden = true;
+      await RS.storage.saveSettings({ annotateSerp: true });
+      notifyScriptSync();
+    });
 
-    $("gear").addEventListener("click", openOptions);
     $("reeval").addEventListener("click", async () => {
       const btn = $("reeval");
       btn.disabled = true;
@@ -102,32 +155,124 @@
     });
   }
 
+  async function fetchHudState(id) {
+    try {
+      return await chrome.tabs.sendMessage(id, { type: "RS_GET_HUD_STATE" });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function injectHud(id) {
+    if (!chrome.scripting || typeof chrome.scripting.executeScript !== "function") return false;
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: id }, files: RS.HUD_SCRIPTS });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function waitForHudState(id) {
+    let last = null;
+    for (let i = 0; i < 15; i++) {
+      const res = await fetchHudState(id);
+      if (res && res.ok) {
+        last = res;
+        if (res.mounted || res.skipped || res.result || res.guide) return res;
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    return last;
+  }
+
+  async function requestSerpPermission() {
+    if (!chrome.permissions || typeof chrome.permissions.request !== "function") return true;
+    try {
+      return await chrome.permissions.request({ origins: RS.engines.allMatchPatterns() });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function notifyScriptSync() {
+    try {
+      const p = chrome.runtime.sendMessage({ type: RS.MSG.SYNC_SCRIPTS });
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (e) {
+      /* 后台不可用时忽略，下次启动会重新同步 */
+    }
+  }
+
   function openOptions() {
     chrome.runtime.openOptionsPage();
     window.close();
   }
 
+  function showGuide(title, desc, actionLabel) {
+    $("loading").hidden = true;
+    $("card").hidden = true;
+    $("unsupported").hidden = true;
+    $("guide").hidden = false;
+    $("toggles").hidden = true;
+    $("stats").hidden = true;
+    $("footer").hidden = true;
+    $("guideTitle").textContent = title;
+    $("guideDesc").textContent = desc;
+    const btn = $("guideAction");
+    btn.textContent = actionLabel;
+    btn.onclick = openOptions;
+  }
+
   function showUnsupported(title, desc) {
     $("loading").hidden = true;
     $("card").hidden = true;
+    $("guide").hidden = true;
     $("unsupported").hidden = false;
     $("utitle").textContent = title;
     $("udesc").textContent = desc;
   }
 
-  function renderResult(r, page) {
+  function renderResult(r, page, opts) {
+    opts = opts || {};
     $("loading").hidden = true;
+    $("unsupported").hidden = true;
+    $("guide").hidden = true;
     $("card").hidden = false;
 
+    const heuristic = r.source === "heuristic";
     const v = RS.VERDICT[r.verdict] || RS.VERDICT.unknown;
     const score = composite(r);
-    // 判定色只用于结论；数值条统一用 accent 色相
-    const verdictColor = r.source === "heuristic" ? "var(--rs-accent)" : v.color;
+    // 判定色只用于最终结论；初判一律中性降权
+    const verdictColor = heuristic ? "var(--rs-text-2)" : v.color;
+    $("card").classList.toggle("heuristic", heuristic);
 
     $("verdictwrap").hidden = false;
-    $("vlabel").textContent = v.label + (r.source === "heuristic" ? "（初判）" : "");
+    $("vlabel").textContent = heuristic ? "本地初判" : v.label;
     $("vlabel").style.color = verdictColor;
+    const layer = $("layer");
+    if (heuristic) {
+      layer.hidden = false;
+      layer.textContent = opts.localOnly || r.localOnly ? "仅本地模式" : "不作最终结论";
+    } else {
+      layer.hidden = true;
+      layer.textContent = "";
+    }
     $("score").textContent = score == null ? "–" : score + "%";
+
+    const status = $("evalstatus");
+    if (heuristic) {
+      status.hidden = false;
+      status.textContent =
+        opts.localOnly || r.localOnly
+          ? "仅本地模式：页面内容未发送给任何服务。"
+          : opts.evalError
+            ? "模型评估未完成：以上是本地初判，不是最终结论。"
+            : "模型评估中… 结果到达后会在页面浮层更新。";
+    } else {
+      status.hidden = true;
+      status.textContent = "";
+    }
     $("vreason").textContent = r.reason || "";
 
     const rows = [
@@ -147,6 +292,8 @@
             '<span class="mval">' + val + "%</span></div>"
         )
         .join("");
+    } else {
+      $("metrics").hidden = true;
     }
 
     const chips = [];
@@ -171,12 +318,15 @@
     if (chips.length) {
       $("chips").hidden = false;
       $("chips").innerHTML = chips.join("");
+    } else {
+      $("chips").hidden = true;
+      $("chips").innerHTML = "";
     }
 
     const meta = [];
     const src = RS.SOURCE_LABEL[r.source] || r.source;
-    if (src) meta.push(src);
-    if (r.model) meta.push(String(r.model).replace(/^jev-/, "jev "));
+    if (src && !heuristic) meta.push(src);
+    if (r.model) meta.push(String(r.model));
     if (r.elapsedMs) meta.push("耗时 " + r.elapsedMs + "ms");
     if (page && page.charCount) meta.push(page.charCount.toLocaleString("zh-CN") + " 字");
     if (page && page.domain) meta.push(page.domain);

@@ -51,7 +51,7 @@ def glyph_bars(size):
     ]
 
 
-def render(size):
+def render_art(size):
     S = size * SS
     radius = size * 0.22
     bars = glyph_bars(size)
@@ -91,6 +91,27 @@ def render(size):
                 row += bytes((int(round(r_ / n)), int(round(g_ / n)), int(round(b_ / n)), int(round(alpha))))
         rows.append(bytes(row))
     return rows
+
+
+def render(size):
+    """生成图标 RGBA 行。
+
+    商店要求 128×128 图标里画面为 96×96、四周各留 16px 透明边距。
+    其余尺寸保持原有贴边绘制。
+    """
+    if size == 128:
+        art = render_art(96)
+        pad = 16
+        transparent_row = bytes(4 * size)
+        side = bytes(4 * pad)
+        rows = []
+        for y in range(size):
+            if pad <= y < pad + 96:
+                rows.append(side + art[y - pad] + side)
+            else:
+                rows.append(transparent_row)
+        return rows
+    return render_art(size)
 
 
 def write_png(path, size, rows):

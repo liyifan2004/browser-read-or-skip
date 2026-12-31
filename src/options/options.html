@@ -17,29 +17,79 @@
       </div>
       <div>
         <h1>Read or Skip</h1>
-        <p>网页打开即刻判断：值得认真读 / 快速扫 / 可以跳过。由 TypeSafe <b>Jev</b> 决策模型驱动。</p>
+        <p>点击扩展图标或按 Alt+Shift+R 后判断当前页：值得认真读 / 快速扫 / 可以跳过。由 TypeSafe <b>Jev</b> 决策模型驱动。</p>
       </div>
       <span class="ver" id="ver"></span>
     </div>
   </header>
 
   <main>
+    <!-- 首次同意（未同意前显示） -->
+    <section class="panel consent" id="consentPanel" hidden>
+      <div class="phead">
+        <h2>开始前先确认：数据会去哪里</h2>
+        <p>开启模型评估前，请先选择要把哪些内容发送给 TypeSafe AI（api.typesafe.ai）用于判定当前页是否值得读。你可以随时在下方更改这个选择。</p>
+      </div>
+      <fieldset class="radiogroup">
+        <legend class="srlabel">选择隐私模式</legend>
+        <label class="radio">
+          <input type="radio" name="consentPrivacy" value="titles" checked />
+          <span><b>仅发送标题与摘要（推荐，默认）</b><small>发送 URL、域名、标题、meta 摘要与关注主题；不发送正文。</small></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="consentPrivacy" value="full" />
+          <span><b>发送正文摘录（判定更准）</b><small>额外发送正文前 N 字（默认 6000 字）与结构统计。</small></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="consentPrivacy" value="none" />
+          <span><b>不发送（仅本地初判）</b><small>不调用远程模型；只在页面浮层里显示本地初判。</small></span>
+        </label>
+      </fieldset>
+      <p class="hint">
+        接收方：TypeSafe AI（<code>api.typesafe.ai</code>）。本地会用 <code>chrome.storage.local</code> 保存 API Key、最近 7 天的判定缓存与用量统计，可在下方「用量与数据」里清空。API Key 仅保存在本机，并随请求发送给 api.typesafe.ai，不会发送给其它服务。
+        详见 <a id="privacyLink1" class="privacy-link" href="#" target="_blank" rel="noreferrer">隐私政策</a>。
+      </p>
+      <div class="btnrow">
+        <button id="consentAgree" class="primary" type="button">同意并开始使用</button>
+      </div>
+    </section>
+
+    <!-- 未填 Key 引导 -->
+    <section class="panel guide-panel" id="keyGuide" hidden>
+      <div class="phead">
+        <h2>还差一步：填写 TypeSafe API Key</h2>
+        <p>模型评估需要 TypeSafe Jev 的 API Key。到 console.typesafe.ai 申请早期访问并创建 Key，粘贴到下方「TypeSafe API Key」。也可以把隐私模式改成「不发送（仅本地初判）」。</p>
+      </div>
+      <div class="btnrow">
+        <button id="keyGuideBtn" class="ghost" type="button">去填写 API Key</button>
+      </div>
+    </section>
+
+    <!-- 总开关 -->
+    <section class="panel">
+      <div class="phead"><h2>总开关</h2></div>
+      <label class="switchrow">
+        <span><b>启用扩展</b><small>关闭后不显示浮层、不标注搜索结果，也不发任何请求</small></span>
+        <input type="checkbox" id="enabled" class="sw" />
+      </label>
+    </section>
+
     <!-- 连接 -->
     <section class="panel">
       <div class="phead">
         <h2>模型连接</h2>
-        <p>Key 只保存在本机 <code>chrome.storage.local</code>，不会上传到任何第三方，也已被 <code>.gitignore</code> 排除。</p>
+        <p>Key 仅保存在本机，并随请求发送给 api.typesafe.ai，不发送给其它服务。评估时会把当前页标题、URL、meta 摘要与关注主题发送给该服务；正文摘录默认不发送，只有你在「隐私与发送」里选择「发送正文摘录」后才会发送（最多前 6000 字）。</p>
       </div>
 
       <div class="field">
-        <label for="apiKey">TypeSafe API Key</label>
+        <label for="apiKey">TypeSafe API Key <span id="keyStatus" class="badge">未配置</span></label>
         <div class="inputline">
           <input id="apiKey" type="password" placeholder="apikey_xxxxxxxx_xxxxxxxx" autocomplete="off" spellcheck="false" />
-          <button id="toggleKey" class="ghost" type="button">显示</button>
+          <button id="toggleKey" class="ghost" type="button" aria-pressed="false">显示</button>
         </div>
         <div class="hint">
           获取方式：登录 <a href="https://console.typesafe.ai" target="_blank" rel="noreferrer">console.typesafe.ai</a> → 左侧 <b>API Keys</b> → <b>Create key</b> → 复制形如
-          <code>apikey_...</code> 的字符串，粘贴到上面。Jev 目前为早期访问（waitlist），若还没有账号需先申请。
+          <code>apikey_...</code> 的字符串，粘贴到上面。Jev 目前为早期访问（需先申请候补名单）。
         </div>
       </div>
 
@@ -67,18 +117,46 @@
       <div class="hint">也可以写具体方向，如「浏览器扩展 Manifest V3」「RAG 评测」「Postgres 索引调优」。</div>
     </section>
 
-    <!-- 显示 -->
+    <!-- 隐私与发送 -->
     <section class="panel">
-      <div class="phead"><h2>页面浮层</h2></div>
+      <div class="phead">
+        <h2>隐私与发送</h2>
+        <p>决定评估时发送什么给 api.typesafe.ai。默认只发送标题与摘要；也可以完全关闭远程发送。</p>
+      </div>
+
+      <div class="field">
+        <label for="privacyMode">发送给模型的内容</label>
+        <select id="privacyMode">
+          <option value="titles">仅标题与摘要（推荐，默认）</option>
+          <option value="full">发送正文摘录（判定更准）</option>
+          <option value="none">不发送（仅本地初判）</option>
+        </select>
+      </div>
+
+      <div class="field inline">
+        <label for="excerptChars">正文摘录上限</label>
+        <div class="inputline small">
+          <input id="excerptChars" type="number" min="500" max="30000" step="500" />
+          <span class="unit">字符（仅「发送正文摘录」时生效）</span>
+        </div>
+      </div>
+
+      <div class="hint" id="dataSentHint">
+        发送给 api.typesafe.ai 的字段：URL、域名、标题、meta 摘要、关注主题；选择「发送正文摘录」时另加正文前 N 字与结构统计；选择「不发送」时不发任何请求。
+        完整说明见 <a id="privacyLink2" class="privacy-link" href="#" target="_blank" rel="noreferrer">隐私政策</a>。
+      </div>
+    </section>
+
+    <!-- 页面浮层 -->
+    <section class="panel">
+      <div class="phead">
+        <h2>页面浮层显示</h2>
+        <p>由你点击扩展图标或按 Alt+Shift+R 主动触发：打开网页后不再自动读取所有页面。</p>
+      </div>
 
       <label class="switchrow">
         <span><b>启用浮层</b><small>在网页右下角显示判定卡片</small></span>
         <input type="checkbox" id="showHud" class="sw" />
-      </label>
-
-      <label class="switchrow">
-        <span><b>启用扩展</b><small>总开关，关闭后不发任何请求</small></span>
-        <input type="checkbox" id="enabled" class="sw" />
       </label>
 
       <div class="field inline">
@@ -88,35 +166,23 @@
           <span class="unit">毫秒（0 = 不自动收起）</span>
         </div>
       </div>
-
-      <div class="field">
-        <label for="privacyMode">发送给模型的内容</label>
-        <select id="privacyMode">
-          <option value="full">正文摘录（推荐，判定最准）</option>
-          <option value="titles">仅标题与摘要（最保守，判定会变粗）</option>
-        </select>
-      </div>
-
-      <div class="field inline">
-        <label for="excerptChars">正文摘录上限</label>
-        <div class="inputline small">
-          <input id="excerptChars" type="number" min="500" max="30000" step="500" />
-          <span class="unit">字符（Jev 单次上限 64K tokens）</span>
-        </div>
-      </div>
     </section>
 
     <!-- 搜索结果 -->
     <section class="panel">
       <div class="phead">
         <h2>搜索结果标注</h2>
-        <p>在 Google / 必应 / 百度 / DuckDuckGo / Brave / 搜狗 的结果列表里，给每条结果加等级与可信度徽章。评估结果会被缓存，点进去时浮层可即时给出结论。</p>
+        <p>在 Google / 必应 / 百度 / DuckDuckGo / Brave / 搜狗 的结果列表里，给每条结果加等级与可信度徽章。启用时需要授权访问这些搜索引擎站点。</p>
       </div>
 
       <label class="switchrow">
-        <span><b>启用结果页标注</b><small>每条结果一次判定，按并发 5 请求发出</small></span>
+        <span><b>启用结果页标注</b><small>每次搜索最多评估设定条数；搜索词、结果标题、URL 与摘要（≤400 字）会发送给 api.typesafe.ai</small></span>
         <input type="checkbox" id="annotateSerp" class="sw" />
       </label>
+      <div class="hint" id="serpPermState"></div>
+      <div class="btnrow">
+        <button id="serpGrantBtn" class="ghost" type="button" hidden>授权访问搜索引擎页面</button>
+      </div>
 
       <div class="field inline">
         <label for="serpMaxResults">每条结果页最多评估</label>
@@ -131,7 +197,7 @@
     <section class="panel">
       <div class="phead">
         <h2>跳过评估的站点 / 路径</h2>
-        <p>子串匹配，一行一条。邮箱、网盘、登录页建议保留在列表里，避免浪费额度也避免误判。</p>
+        <p>域名条目按本站及子域匹配，其余按包含匹配，一行一条。邮箱、网盘、登录页建议保留在列表里，避免浪费额度也避免误判。</p>
       </div>
       <textarea id="siteBlocklist" rows="7" spellcheck="false"></textarea>
     </section>
@@ -154,18 +220,31 @@
         </div>
         <div class="field inline">
           <label for="cacheLimit">缓存条目上限</label>
-          <div class="inputline small"><input id="cacheLimit" type="number" min="50" max="2000" step="50" /><span class="unit">条（LRU 淘汰）</span></div>
+          <div class="inputline small"><input id="cacheLimit" type="number" min="50" max="2000" step="50" /><span class="unit">条</span></div>
         </div>
       </div>
+      <div class="hint">缓存条目上限：超出后自动淘汰最久未更新的条目。</div>
     </section>
 
     <!-- 数据 -->
     <section class="panel">
       <div class="phead"><h2>用量与数据</h2></div>
       <div class="statgrid" id="statgrid"></div>
-      <div class="btnrow">
-        <button id="clearCache" class="ghost danger" type="button">清空缓存</button>
-        <button id="resetSettings" class="ghost danger" type="button">恢复默认设置</button>
+      <div class="dangerzone">
+        <div class="btnrow">
+          <button id="clearCache" class="ghost danger" type="button">清空缓存</button>
+          <button id="resetSettings" class="ghost danger" type="button">恢复默认设置</button>
+        </div>
+        <div class="confirmbar" id="clearCacheConfirm" hidden>
+          <span id="clearCacheConfirmText">将清空全部本地缓存（无法恢复）。</span>
+          <button id="clearCacheConfirmBtn" class="ghost danger" type="button">确认清空</button>
+          <button id="clearCacheCancel" class="ghost" type="button">取消</button>
+        </div>
+        <div class="confirmbar" id="resetConfirm" hidden>
+          <span>将恢复默认设置：清空 API Key、撤回首次同意并重置全部偏好（本地缓存不会自动清空）。</span>
+          <button id="resetConfirmBtn" class="ghost danger" type="button">确认恢复默认</button>
+          <button id="resetCancel" class="ghost" type="button">取消</button>
+        </div>
       </div>
       <div class="hint">
         API 计费：Jev 按输入 token 计费（约 $0.042 / 百万 token），输出免费。本扩展单页约消耗 300–2000 输入 token，
@@ -175,14 +254,12 @@
   </main>
 
   <div class="savebar">
-    <span id="saveHint" class="savehint">修改后会自动保存</span>
-    <button id="save" class="primary">保存并应用</button>
+    <span id="saveHint" class="savehint">修改后点右下角「保存并应用」</span>
+    <button id="save" class="primary" disabled>保存并应用</button>
   </div>
 
   <script src="../lib/namespace.js"></script>
   <script src="../lib/config.example.js"></script>
-  <!-- 本地密钥文件：不存在时浏览器会静默 404，不影响功能 -->
-  <script src="../lib/config.js"></script>
   <script src="../lib/constants.js"></script>
   <script src="../lib/engines.js"></script>
   <script src="../lib/storage.js"></script>

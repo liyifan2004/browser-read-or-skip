@@ -24,6 +24,7 @@ importScripts(
 );
 
 const RS = globalThis.RS;
+const SERP_SCRIPT_ID = RS.SERP_SCRIPT_ID;
 
 /* ---------------- 安装 / 更新 ---------------- */
 
@@ -37,12 +38,94 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
   if (details.reason === "install") {
     chrome.action.setBadgeText({ text: "" });
+    // 首启直接打开设置页：用户必须在那里看到数据披露并明确同意后才发送页面数据
+    try {
+      chrome.runtime.openOptionsPage();
+    } catch (e) {
+      /* 无法打开设置页时不阻断安装流程 */
+    }
   }
+  await syncSerpScript();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   chrome.action.setBadgeText({ text: "" });
+  void syncSerpScript();
 });
+
+/* ---------------- 结果页脚本的动态注册 ---------------- */
+
+/**
+ * 搜索结果页标注依赖 optional_host_permissions。
+ * 只有「用户已同意 + 开启标注 + 非仅本地 + 权限已授予」同时成立时才注册，
+ * 否则注销，避免无权限时留下一个永远不会成功的注入。
+ */
+async function syncSerpScript() {
+  if (typeof chrome === "undefined" || !chrome.scripting || !chrome.scripting.registerContentScripts) return;
+  let settings;
+  try {
+    settings = await RS.storage.getSettings();
+  } catch (e) {
+    return;
+  }
+  let granted = false;
+  try {
+    if (chrome.permissions && chrome.permissions.contains) {
+      granted = await chrome.permissions.contains({ origins: RS.engines.allMatchPatterns() });
+    }
+  } catch (e) {
+    granted = false;
+  }
+  // 旧版本遗留的 annotateSerp=true 若没有可选权限，如实关掉落盘，避免界面显示开启却永不生效
+  if (settings.enabled && settings.annotateSerp && !granted) {
+    try {
+      await RS.storage.saveSettings({ annotateSerp: false });
+    } catch (e) {
+      /* 存储失败时仅按未开启处理，不阻断后续 */
+    }
+    settings = Object.assign({}, settings, { annotateSerp: false });
+  }
+  const shouldRegister = !!(settings.enabled && settings.annotateSerp && RS.remoteEnabled(settings) && granted);
+  const definition = {
+    id: SERP_SCRIPT_ID,
+    matches: RS.engines.allMatchPatterns(),
+    js: RS.SERP_SCRIPTS,
+    runAt: "document_idle",
+    allFrames: false,
+    persistAcrossSessions: true
+  };
+  try {
+    const registered =
+      typeof chrome.scripting.getRegisteredContentScripts === "function"
+        ? await chrome.scripting.getRegisteredContentScripts()
+        : [];
+    const existing = (registered || []).some((s) => s && s.id === SERP_SCRIPT_ID);
+    if (shouldRegister) {
+      if (existing && typeof chrome.scripting.updateContentScripts === "function") {
+        await chrome.scripting.updateContentScripts([definition]);
+      } else {
+        if (existing) await chrome.scripting.unregisterContentScripts({ ids: [SERP_SCRIPT_ID] });
+        await chrome.scripting.registerContentScripts([definition]);
+      }
+    } else if (existing) {
+      await chrome.scripting.unregisterContentScripts({ ids: [SERP_SCRIPT_ID] });
+    }
+  } catch (e) {
+    console.warn("[Read or Skip] 同步结果页脚本失败：", e);
+  }
+}
+
+if (chrome.storage && chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[RS.SK.SETTINGS]) void syncSerpScript();
+  });
+}
+
+if (chrome.permissions && chrome.permissions.onRemoved) {
+  chrome.permissions.onRemoved.addListener(() => {
+    void syncSerpScript();
+  });
+}
 
 /* ---------------- 徽章 ---------------- */
 
@@ -90,6 +173,18 @@ async function pool(items, limit, worker) {
 async function handleEvaluate(payload) {
   const settings = await RS.storage.getSettings();
   if (!settings.enabled) return { ok: false, error: { code: "DISABLED", message: "扩展已暂停。" } };
+  if (!RS.hasConsent(settings)) {
+    return {
+      ok: false,
+      error: { code: "NO_CONSENT", message: "尚未同意数据发送。请先在设置页完成首次设置。" }
+    };
+  }
+  if (settings.privacyMode === "none") {
+    return {
+      ok: false,
+      error: { code: "PRIVACY_LOCAL", message: "已选择仅本地评估，不会发送页面内容。" }
+    };
+  }
 
   const page = payload && payload.page;
   if (!page || !page.url) return { ok: false, error: { code: "NO_PAGE", message: "缺少页面数据。" } };
@@ -104,6 +199,9 @@ async function handleEvaluate(payload) {
   }
 
   const state = payload.state || extractStateFallback(page, settings);
+  if (!state) {
+    return { ok: false, error: { code: "PRIVACY_LOCAL", message: "已选择仅本地评估，不会发送页面内容。" } };
+  }
   const questions = RS.questions.pageQuestions(settings);
   const t0 = Date.now();
 
@@ -159,6 +257,18 @@ async function handleSerp(payload) {
   const settings = await RS.storage.getSettings();
   if (!settings.enabled || !settings.annotateSerp) {
     return { ok: false, error: { code: "DISABLED", message: "搜索结果标注未开启。" } };
+  }
+  if (!RS.hasConsent(settings)) {
+    return {
+      ok: false,
+      error: { code: "NO_CONSENT", message: "尚未同意数据发送。请先在设置页完成首次设置。" }
+    };
+  }
+  if (settings.privacyMode === "none") {
+    return {
+      ok: false,
+      error: { code: "PRIVACY_LOCAL", message: "已选择仅本地评估，不会发送页面内容。" }
+    };
   }
   const items = (payload && payload.items) || [];
   const max = settings.serpMaxResults || 8;
@@ -297,6 +407,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
 
+  if (type === RS.MSG.SYNC_SCRIPTS) {
+    syncSerpScript()
+      .then(() => sendResponse({ ok: true }))
+      .catch((e) =>
+        sendResponse({ ok: false, error: { code: "SYNC", message: String(e && e.message ? e.message : e) } })
+      );
+    return true;
+  }
+
   if (type === "RS_CLEAR_BADGE") {
     chrome.action.setBadgeText({ text: "" });
     sendResponse({ ok: true });
@@ -308,13 +427,43 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 /* ---------------- 快捷键 ---------------- */
 
+/**
+ * 快捷键是用户主动触发的入口，享有 activeTab 授权。
+ * 先尝试与已注入的 HUD 对话；没有接收方时按需注入 HUD 脚本，
+ * 等 HUD 挂载后再按需展开（注入本身已会启动评估，不重复 boot）。
+ */
+async function waitForHud(tabId) {
+  for (let i = 0; i < 25; i++) {
+    try {
+      const st = await chrome.tabs.sendMessage(tabId, { type: "RS_GET_HUD_STATE" });
+      if (st && st.ok && st.mounted) return st;
+    } catch (e) {
+      /* HUD 还在初始化 */
+    }
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  return null;
+}
+
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle-panel") return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || tab.id == null) return;
+  let first = null;
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: "RS_TOGGLE_PANEL" });
+    first = await chrome.tabs.sendMessage(tab.id, { type: "RS_TOGGLE_PANEL" });
   } catch (e) {
-    /* 页面没有内容脚本（chrome:// 等），忽略 */
+    first = null;
+  }
+  if (first && first.ok) return;
+
+  if (!/^https?:/i.test(tab.url || "")) return;
+  if (!chrome.scripting || typeof chrome.scripting.executeScript !== "function") return;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: RS.HUD_SCRIPTS });
+    const st = await waitForHud(tab.id);
+    if (st && !st.expanded) await chrome.tabs.sendMessage(tab.id, { type: "RS_TOGGLE_PANEL" });
+  } catch (e) {
+    /* 页面不可注入（受限站点等）或注入被拒绝，忽略 */
   }
 });

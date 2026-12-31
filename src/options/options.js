@@ -2,10 +2,15 @@
 (function (RS) {
   const $ = (id) => document.getElementById(id);
   const DAY = 24 * 60 * 60 * 1000;
+  const DEFAULT_HINT = "修改后点右下角「保存并应用」";
+  const DIRTY_HINT = "有未保存的修改 · 点「保存并应用」或按 Ctrl/Cmd + S";
+  const PRIVACY_MODES = ["full", "titles", "none"];
 
   let settings = null;
   let topics = [];
   let dirty = false;
+  let bound = false;
+  let lastCacheCount = 0;
 
   init().catch((e) => {
     setHint("加载设置失败：" + (e && e.message ? e.message : e), "error");
@@ -13,14 +18,24 @@
 
   async function init() {
     settings = await RS.storage.getSettings();
-    $("ver").textContent = "v" + RS.version + " · Jev " + String(settings.model || "jev-latest").replace(/^jev-/, "");
+    const consentGiven = RS.hasConsent(settings);
+    const effectivePrivacy = consentGiven ? settings.privacyMode || "titles" : "titles";
+
+    $("ver").textContent = "v" + RS.version + " · " + (settings.model || RS.DEFAULT_MODEL);
+    $("privacyLink1").href = RS.PRIVACY_URL;
+    $("privacyLink2").href = RS.PRIVACY_URL;
+
+    document.querySelectorAll('input[name="consentPrivacy"]').forEach((radio) => {
+      radio.checked = radio.value === effectivePrivacy;
+    });
 
     $("apiKey").value = settings.apiKey || "";
     $("model").value = settings.model || RS.DEFAULT_MODEL;
-    $("showHud").checked = settings.showHud !== false;
     $("enabled").checked = settings.enabled !== false;
-    $("annotateSerp").checked = settings.annotateSerp !== false;
-    $("privacyMode").value = settings.privacyMode || "full";
+    $("showHud").checked = settings.showHud !== false;
+    $("annotateSerp").checked = settings.annotateSerp === true;
+    $("privacyMode").value = effectivePrivacy;
+    $("privacyMode").disabled = !consentGiven;
     $("autoCollapse").value = settings.hudAutoCollapseMs;
     $("excerptChars").value = settings.excerptChars;
     $("serpMaxResults").value = settings.serpMaxResults;
@@ -32,9 +47,17 @@
 
     topics = (settings.topics || []).slice(0, 12);
     renderTopics();
+    updateKeyStatus();
+    renderOnboarding();
+    renderPrivacyFields();
 
-    bind();
+    if (!bound) {
+      bound = true;
+      bind();
+    }
+    resetDirty();
     await renderStats();
+    await renderSerpPermissionState();
   }
 
   function bind() {
@@ -43,6 +66,13 @@
       const show = el.type === "password";
       el.type = show ? "text" : "password";
       $("toggleKey").textContent = show ? "隐藏" : "显示";
+      $("toggleKey").setAttribute("aria-pressed", show ? "true" : "false");
+    });
+
+    $("consentAgree").addEventListener("click", agreeConsent);
+    $("keyGuideBtn").addEventListener("click", () => {
+      $("apiKey").focus();
+      if (typeof $("apiKey").scrollIntoView === "function") $("apiKey").scrollIntoView({ block: "center" });
     });
 
     $("topicInput").addEventListener("keydown", (e) => {
@@ -72,25 +102,72 @@
       $(id).addEventListener("change", markDirty)
     );
 
+    $("apiKey").addEventListener("input", () => {
+      updateKeyStatus();
+      renderKeyGuide();
+    });
+    $("privacyMode").addEventListener("change", () => {
+      renderPrivacyFields();
+    });
+    $("annotateSerp").addEventListener("change", () => {
+      renderSerpPermissionState();
+    });
+
     $("save").addEventListener("click", save);
     $("testBtn").addEventListener("click", testConnection);
-    $("clearCache").addEventListener("click", async () => {
-      await RS.storage.clearCache();
-      await renderStats();
-      setHint("缓存已清空。", "saved");
+
+    $("clearCache").addEventListener("click", () => {
+      $("resetConfirm").hidden = true;
+      $("clearCacheConfirmText").textContent =
+        "将清空全部本地缓存（" + lastCacheCount + " 条，无法恢复）。";
+      $("clearCacheConfirm").hidden = false;
     });
-    $("resetSettings").addEventListener("click", async () => {
-      await RS.storage.saveSettings(RS.DEFAULT_SETTINGS);
-      await init();
-      markDirty();
-      setHint("已恢复默认设置，记得保存。", "saved");
+    $("clearCacheCancel").addEventListener("click", () => {
+      $("clearCacheConfirm").hidden = true;
+    });
+    $("clearCacheConfirmBtn").addEventListener("click", async () => {
+      try {
+        await RS.storage.clearCache();
+        $("clearCacheConfirm").hidden = true;
+        await renderStats();
+        setHint("缓存已清空。", "saved");
+      } catch (e) {
+        setHint("清空缓存失败：" + errMsg(e), "error");
+      }
+    });
+
+    $("resetSettings").addEventListener("click", () => {
+      $("clearCacheConfirm").hidden = true;
+      $("resetConfirm").hidden = false;
+    });
+    $("resetCancel").addEventListener("click", () => {
+      $("resetConfirm").hidden = true;
+    });
+    $("resetConfirmBtn").addEventListener("click", async () => {
+      try {
+        await RS.storage.saveSettings(Object.assign({}, RS.DEFAULT_SETTINGS));
+        $("resetConfirm").hidden = true;
+        await init();
+        setHint("已恢复默认设置（API Key 已清空，需要重新同意）。", "saved");
+        notifyScriptSync();
+      } catch (e) {
+        setHint("恢复默认设置失败：" + errMsg(e), "error");
+      }
     });
 
     window.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        save();
+        if (dirty) save();
+        else setHint("没有需要保存的修改。", "saved");
       }
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+      return "";
     });
 
     document.querySelectorAll("#apiKey,#model,#privacyMode").forEach((el) =>
@@ -98,6 +175,60 @@
         $("testResult").hidden = true;
       })
     );
+  }
+
+  /* ---------- 首次同意 / 未填 Key 引导 ---------- */
+
+  async function agreeConsent() {
+    const picked = document.querySelector('input[name="consentPrivacy"]:checked');
+    const privacyMode = picked && PRIVACY_MODES.includes(picked.value) ? picked.value : "titles";
+    const btn = $("consentAgree");
+    btn.disabled = true;
+    btn.textContent = "保存中…";
+    try {
+      settings = await RS.storage.saveSettings({
+        consentVersion: RS.CONSENT_VERSION,
+        privacyMode
+      });
+      $("privacyMode").value = privacyMode;
+      $("privacyMode").disabled = false;
+      renderOnboarding();
+      renderPrivacyFields();
+      updateKeyStatus();
+      setHint("已记录你的选择。", "saved");
+    } catch (e) {
+      setHint("保存同意选择失败：" + errMsg(e), "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "同意并开始使用";
+    }
+  }
+
+  function renderOnboarding() {
+    const consentGiven = RS.hasConsent(settings);
+    $("consentPanel").hidden = consentGiven;
+    renderKeyGuide();
+  }
+
+  function renderKeyGuide() {
+    const consentGiven = RS.hasConsent(settings);
+    const mode = $("privacyMode").value || (settings && settings.privacyMode) || "titles";
+    const hasKey = !!$("apiKey").value.trim();
+    $("keyGuide").hidden = !(consentGiven && mode !== "none" && !hasKey);
+  }
+
+  function updateKeyStatus() {
+    const has = !!$("apiKey").value.trim();
+    const el = $("keyStatus");
+    el.textContent = has ? "已配置" : "未配置";
+    el.className = "badge" + (has ? " ok" : " warn");
+  }
+
+  function renderPrivacyFields() {
+    const mode = $("privacyMode").value;
+    $("excerptChars").disabled = mode !== "full";
+    $("excerptChars").title = mode === "full" ? "" : "仅「发送正文摘录」模式生效";
+    renderKeyGuide();
   }
 
   /* ---------- 主题标签 ---------- */
@@ -169,28 +300,57 @@
   }
 
   async function save() {
+    if (!dirty) {
+      setHint("没有需要保存的修改。", "saved");
+      return;
+    }
     const btn = $("save");
     btn.disabled = true;
     btn.textContent = "保存中…";
     try {
-      settings = await RS.storage.saveSettings(collect());
+      const patch = collect();
+      let serpDenied = false;
+      if (patch.annotateSerp) {
+        const granted = await requestSerpPermission();
+        if (!granted) {
+          patch.annotateSerp = false;
+          $("annotateSerp").checked = false;
+          $("serpPermState").textContent = "未授予访问搜索引擎页面的权限，结果页标注保持关闭。";
+          serpDenied = true;
+        }
+      }
+      settings = await RS.storage.saveSettings(patch);
       dirty = false;
-      setHint("已保存并应用。", "saved");
+      setHint(
+        serpDenied ? "已保存并应用（结果页标注未授权，已关闭）。" : "已保存并应用。",
+        "saved"
+      );
       // 回写被夹紧过的数值
       $("autoCollapse").value = settings.hudAutoCollapseMs;
       $("excerptChars").value = settings.excerptChars;
       $("cacheTtl").value = Math.round(settings.cacheTtlMs / DAY);
+      renderOnboarding();
+      updateKeyStatus();
+      await renderSerpPermissionState();
+      notifyScriptSync();
     } catch (e) {
-      setHint("保存失败：" + (e && e.message ? e.message : e), "error");
+      setHint("保存失败：" + errMsg(e), "error");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "保存并应用";
+      $("save").disabled = !dirty;
+      $("save").textContent = "保存并应用";
     }
   }
 
   function markDirty() {
     dirty = true;
-    setHint("有未保存的修改 · Ctrl/Cmd + S 快速保存");
+    $("save").disabled = false;
+    setHint(DIRTY_HINT);
+  }
+
+  function resetDirty() {
+    dirty = false;
+    $("save").disabled = true;
+    setHint(DEFAULT_HINT);
   }
 
   function setHint(text, cls) {
@@ -206,6 +366,71 @@
   // 暴露出来供测试直接断言这条不变量：把提示区当成一个普通元素时，
   // 「写入空串」这件事是看不见的。
   RS.__setHint = setHint;
+
+  /* ---------- 搜索引擎可选权限 ---------- */
+
+  async function requestSerpPermission() {
+    const origins = RS.engines.allMatchPatterns();
+    if (!chrome.permissions || typeof chrome.permissions.request !== "function") return true;
+    try {
+      if (chrome.permissions.contains && (await chrome.permissions.contains({ origins }))) return true;
+      return await chrome.permissions.request({ origins });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function renderSerpPermissionState() {
+    const state = $("serpPermState");
+    const btn = $("serpGrantBtn");
+    if (!chrome.permissions || typeof chrome.permissions.contains !== "function") {
+      state.textContent = "";
+      btn.hidden = true;
+      return;
+    }
+    let granted = false;
+    try {
+      granted = await chrome.permissions.contains({ origins: RS.engines.allMatchPatterns() });
+    } catch (e) {
+      granted = false;
+    }
+    const wantSerp = $("annotateSerp").checked;
+    if (granted) {
+      state.textContent = "已授权访问搜索引擎页面。";
+      btn.hidden = true;
+    } else if (wantSerp) {
+      state.textContent = "已勾选结果页标注，但尚未授权访问搜索引擎页面；保存时会请求授权。";
+      btn.hidden = false;
+    } else {
+      state.textContent = "尚未授权访问搜索引擎页面（开启时需要授权）。";
+      btn.hidden = true;
+    }
+    btn.onclick = async () => {
+      const ok = await requestSerpPermission();
+      if (!ok) {
+        setHint("未授予访问搜索引擎页面的权限。", "error");
+        return;
+      }
+      try {
+        settings = await RS.storage.saveSettings({ annotateSerp: true });
+        $("annotateSerp").checked = true;
+        await renderSerpPermissionState();
+        notifyScriptSync();
+        setHint("已授权，结果页标注已启用。", "saved");
+      } catch (e) {
+        setHint("保存授权结果失败：" + errMsg(e), "error");
+      }
+    };
+  }
+
+  function notifyScriptSync() {
+    try {
+      const p = chrome.runtime.sendMessage({ type: RS.MSG.SYNC_SCRIPTS });
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (e) {
+      /* 后台不可用时忽略，下次启动会重新同步 */
+    }
+  }
 
   /* ---------- 测试连接 ---------- */
 
@@ -248,7 +473,7 @@
         "✅ 连接成功 · 模型返回 <b>" + esc(resp.model) + "</b> · 往返 " + ms + "ms" +
         "<small>输入 " + (u.input_tokens || 0) + " tokens / 输出 " + (u.output_tokens || 0) +
         " tokens（输出免费）。这个延迟就是浮层判定的典型耗时量级。</small>";
-      setHint("连接正常，记得点保存。", "saved");
+      setHint("连接正常。点右下角「保存并应用」生效。", "saved");
     } catch (e) {
       box.className = "testresult bad";
       box.innerHTML =
@@ -266,6 +491,7 @@
   async function renderStats() {
     const s = await RS.storage.getStats();
     const c = await RS.storage.cacheStats();
+    lastCacheCount = c.count;
     const v = s.verdicts || {};
     const tokens = (s.inputTokens || 0) + (s.outputTokens || 0);
     // 输入价 $0.042 / 1M tokens，按 7.1 汇率折算人民币
@@ -285,6 +511,11 @@
     $("statgrid").innerHTML = items
       .map(([k, val]) => '<div class="stat"><div class="k">' + esc(k) + '</div><div class="v">' + esc(String(val)) + "</div></div>")
       .join("");
+    $("clearCache").textContent = "清空缓存（" + c.count + " 条）";
+  }
+
+  function errMsg(e) {
+    return e && e.message ? e.message : String(e);
   }
 
   function esc(s) {

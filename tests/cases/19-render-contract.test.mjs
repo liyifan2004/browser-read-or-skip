@@ -61,11 +61,23 @@ function modelResult(over = {}) {
   );
 }
 
+function hudStore() {
+  return { "rs.settings": { consentVersion: 1, apiKey: "apikey_test" } };
+}
+
 /** 把 HTML 文件里声明的 <script src> 按顺序注入到 jsdom */
 function loadPage(relHtml, opts = {}) {
   const html = readFile(relHtml);
   const dir = path.posix.dirname(relHtml);
   const { fetch, ...chromeOpts } = opts;
+  if (/popup\.html$/.test(relHtml)) {
+    const store = Object.assign({}, chromeOpts.store || {});
+    store["rs.settings"] = Object.assign(
+      { consentVersion: 1, apiKey: "apikey_test" },
+      store["rs.settings"] || {}
+    );
+    chromeOpts.store = store;
+  }
   const env = createEnv({ url: "https://read-or-skip.test/" + relHtml, html, chromeOpts, fetch });
   const srcs = [...html.matchAll(/<script src="([^"]+)"\s*>/g)].map((m) => m[1]);
   for (const src of srcs) {
@@ -109,7 +121,10 @@ describe("转义契约 / 载荷清单自动生成", () => {
     const base = createEnv({
       url: "https://example.com/post/base",
       html: articleHtml(),
-      chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() }) }
+      chromeOpts: {
+        store: hudStore(),
+        onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() })
+      }
     });
     loadContentScript(base, 0);
     await waitFor(() => shadow(base) && shadow(base).querySelector(".plabel"), { label: "浮层挂载" });
@@ -122,7 +137,10 @@ describe("转义契约 / 载荷清单自动生成", () => {
     const env = createEnv({
       url: "https://example.com/post/xss",
       html: articleHtml(),
-      chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: payloadResult }) }
+      chromeOpts: {
+        store: hudStore(),
+        onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: payloadResult })
+      }
     });
     loadContentScript(env, 0);
     await waitFor(() => shadow(env) && shadow(env).querySelector(".plabel"), { label: "浮层挂载" });
@@ -142,6 +160,7 @@ describe("转义契约 / 载荷清单自动生成", () => {
       url: "https://example.com/post/rm",
       html: articleHtml(),
       chromeOpts: {
+        store: hudStore(),
         onRuntimeSendMessage: () =>
           Promise.resolve({ ok: true, result: modelResult({ readingMinutes: '9<img src="https://evil.example/p.png">' }) })
       }
@@ -163,7 +182,7 @@ describe("转义契约 / 载荷清单自动生成", () => {
       url: "https://example.com/post/cache",
       html: articleHtml(),
       chromeOpts: {
-        store: {
+        store: Object.assign(hudStore(), {
           "rs.cache": {
             "https://example.com/post/cache": {
               at: Date.now(),
@@ -180,7 +199,7 @@ describe("转义契约 / 载荷清单自动生成", () => {
               },
             },
           },
-        },
+        }),
       },
     });
     loadContentScript(env, 0);
@@ -214,7 +233,10 @@ describe("指标文案 / 浮层与弹窗必须一致", () => {
     const env = createEnv({
       url: "https://example.com/post/labels",
       html: articleHtml(),
-      chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() }) }
+      chromeOpts: {
+        store: hudStore(),
+        onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() })
+      }
     });
     loadContentScript(env, 0);
     await waitFor(() => shadow(env) && shadow(env).querySelector(".plabel"), { label: "浮层挂载" });
@@ -275,6 +297,9 @@ describe("设置页 / 失败必须有可读原因", () => {
       storageSetError: new Error("配额已满")
     });
     await optionsReady(env);
+    const input = env.doc.getElementById("model");
+    input.value = "jev-changed";
+    input.dispatchEvent(new env.win.Event("input", { bubbles: true }));
     env.doc.getElementById("save").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
     await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("保存失败"), { label: "保存失败提示" });
 

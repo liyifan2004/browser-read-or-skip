@@ -35,6 +35,8 @@
     localElapsed: 0,
     skipped: null,
     error: null,
+    guide: null,
+    evalError: null,
     hover: false,
     bootAt: performance.now()
   };
@@ -147,6 +149,21 @@
 .warn .fix { color: var(--rs-warn); text-decoration: underline; cursor: pointer; }
 .warn.err .fix { color: var(--rs-danger); }
 
+/* 初判层：中性/降权样式，与 20px 彩色最终结论明确分层 */
+.card.heuristic .verdict { color: var(--rs-text-2); font-size: 15px; font-weight: 600; }
+.card.heuristic .scalefill { background: var(--rs-border-ctl); }
+.card.heuristic .score { color: var(--rs-text-2); font-weight: 500; }
+.evalstatus {
+  margin: 10px 16px 0; padding: 7px 10px; border-radius: 8px;
+  border: 1px dashed var(--rs-border-ctl); font-size: 12px; line-height: 1.45; color: var(--rs-text-2);
+}
+
+/* 设置引导卡（首次同意 / 未配置 Key） */
+.card.guide .guide-title { color: var(--rs-warn); font-size: 17px; font-weight: 600; }
+.card.guide .reason { -webkit-line-clamp: unset; overflow: visible; }
+.guide-actions { display: flex; align-items: center; gap: 12px; padding: 12px 16px 14px; }
+.privacy-link { font-size: 12px; color: var(--rs-focus); text-decoration: underline; }
+
 /* 指标：数值条一律 accent 色相，不按高低换色。
    track 6px：太细（2px）在真实渲染里像分隔线，21% 和 92% 根本分不出来；
    顶部综合分刻度 .scale 保持 2px——那是刻度线不是进度条。 */
@@ -172,9 +189,9 @@
 /* 底栏：只留一个主按钮「重新评估」和一个关闭 */
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin-top: 12px; padding: 8px 16px 12px; border-top: 1px solid var(--rs-border); }
-.footmeta { font-size: 12px; color: var(--rs-text-2); display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden;
+.footmeta { font-size: 12px; line-height: 1.5; color: var(--rs-text-2); display: block; flex: 1; min-width: 0; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
-.footmeta .sep { opacity: .4; }
+.footmeta .sep { opacity: .4; margin: 0 4px; }
 .footactions { display: flex; gap: 8px; flex: none; }
 .tbtn {
   font-size: 12px; font-family: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer;
@@ -223,6 +240,7 @@
    */
   function looksLikeSearchResultsPage() {
     if (!S.settings || !S.settings.annotateSerp) return false;
+    if (!RS.remoteEnabled(S.settings) || !S.settings.apiKey) return false;
     return RS.heuristics.isSearchResultsPage(location.href);
   }
 
@@ -256,9 +274,21 @@
       S.settings = next;
       if (!next.enabled || !next.showHud) {
         if (wasOn) hide(true);
-      } else if (!S.mounted) {
-        void boot();
+        return;
       }
+      const consentJustGiven = S.guide === "consent" && RS.hasConsent(next);
+      const keyJustGiven = S.guide === "nokey" && !!next.apiKey && RS.hasConsent(next);
+      if (consentJustGiven || keyJustGiven) {
+        S.guide = null;
+        S.skipped = null;
+        S.evalError = null;
+        S.result = null;
+        if (S.card) S.card.className = "card";
+        if (S.wrap) S.wrap.classList.remove("guide");
+        void boot();
+        return;
+      }
+      if (!S.mounted) void boot();
     });
 
     // 只保留 Escape 处理，且仅在焦点 / 指针位于浮层上时响应（见 onKey）。
@@ -268,14 +298,43 @@
     await boot();
   }
 
+  function decorateLocalOnly(result) {
+    result.localOnly = true;
+    return result;
+  }
+
   async function boot() {
+    if (!S.settings || !S.settings.enabled || !S.settings.showHud) {
+      S.skipped = "off";
+      return;
+    }
+    // 首次同意之前不读取缓存、不抽取正文、不发任何评估请求
+    if (!RS.hasConsent(S.settings)) {
+      S.skipped = "consent";
+      if (!S.mounted) mount(true);
+      renderConsentGuide();
+      return;
+    }
+    if (S.guide === "consent") {
+      S.guide = null;
+      S.skipped = null;
+      if (S.card) S.card.className = "card";
+    }
+    const localOnly = S.settings.privacyMode === "none";
+
     // ① 命中缓存 / 搜索结果预判：近乎零延迟出结论
-    const cached = await RS.storage.getCacheEntry(location.href, S.settings);
-    if (cached && cached.result) {
-      S.result = Object.assign({}, cached.result, {
-        source: cached.partial ? "partial" : "cache"
-      });
-      mount(false);
+    if (!localOnly && !S.result) {
+      const cached = await RS.storage.getCacheEntry(location.href, S.settings);
+      if (cached && cached.result) {
+        S.result = Object.assign({}, cached.result, {
+          source: cached.partial ? "partial" : "cache"
+        });
+        if (!S.mounted) mount(false);
+        else {
+          show();
+          render();
+        }
+      }
     }
 
     whenReady(async () => {
@@ -284,14 +343,24 @@
         S.page = RS.extract.page();
         S.localElapsed = Math.round(performance.now() - t0);
 
-        if (!S.mounted) {
+        if (!S.result) {
           const h = RS.heuristics.scorePage(S.page, S.settings);
+          if (localOnly) decorateLocalOnly(h);
           S.result = h;
-          mount(true);
-        } else if (!S.result || S.result.source === "partial") {
-          // 已有预判，先保留，等模型结果
+          if (!S.mounted) mount(true);
+          else {
+            show();
+            render();
+          }
+        } else if (!S.mounted) {
+          mount(false);
         }
 
+        if (localOnly) {
+          render();
+          expand(true);
+          return;
+        }
         await evaluate();
       } catch (err) {
         fail(err, true);
@@ -337,9 +406,85 @@
       (needKey ? ' <span class="fix" data-act="options">前往设置填写 API Key →</span>' : "") +
       "</span>";
     box.querySelectorAll("[data-act='options']").forEach((el) =>
-      el.addEventListener("click", () => chrome.runtime.sendMessage({ type: RS.MSG.OPEN_OPTIONS }))
+      el.addEventListener("click", () => sendOpenOptions())
     );
     return box;
+  }
+
+  function sendOpenOptions() {
+    try {
+      const p = chrome.runtime.sendMessage({ type: RS.MSG.OPEN_OPTIONS });
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (e) {
+      /* 消息通道不可用时不让 click 处理器抛出未捕获异常 */
+    }
+  }
+
+  function bindGuideEvents() {
+    if (!S.card) return;
+    S.card.querySelectorAll("[data-act]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const act = btn.getAttribute("data-act");
+        if (act === "collapse") expand(false);
+        else if (act === "options") sendOpenOptions();
+      });
+    });
+  }
+
+  function renderGuideCard(opts) {
+    if (!S.mounted || !S.wrap || !S.card) return;
+    S.guide = opts.kind;
+    S.wrap.classList.remove("heuristic");
+    S.wrap.classList.add("guide");
+    S.wrap.style.setProperty("--accent", "var(--rs-warn)");
+    S.wrap.style.setProperty("--glow", "rgba(251,191,36,.35)");
+    const dot = S.pill.querySelector(".dot");
+    if (dot) dot.style.background = "var(--rs-warn)";
+    const plabel = S.pill.querySelector(".plabel");
+    if (plabel) {
+      plabel.textContent = opts.pillLabel || "需要设置";
+      plabel.style.color = "var(--rs-warn)";
+    }
+    const pscore = S.pill.querySelector(".pscore");
+    if (pscore) pscore.textContent = "";
+    S.card.className = "card guide";
+    S.card.innerHTML =
+      '<div class="head">' +
+        '<div class="headtext">' +
+          '<div class="verdict guide-title">' + esc(opts.title) + "</div>" +
+          '<div class="reason">' + esc(opts.body) + "</div>" +
+        "</div>" +
+        '<button class="iconbtn" data-act="collapse" title="收起" aria-label="收起">' + ICON.collapse + "</button>" +
+      "</div>" +
+      '<div class="guide-actions">' +
+        '<button class="tbtn primary" data-act="options">' + esc(opts.actionLabel) + "</button>" +
+        '<a class="privacy-link" href="' + esc(opts.privacyUrl || RS.PRIVACY_URL) + '" target="_blank" rel="noreferrer">隐私政策</a>' +
+      "</div>";
+    bindGuideEvents();
+    requestAnimationFrame(() => applyPosition());
+    expand(true);
+  }
+
+  function renderConsentGuide() {
+    renderGuideCard({
+      kind: "consent",
+      pillLabel: "需同意",
+      title: "先确认数据怎么用",
+      body:
+        "模型判定需要把当前页的地址与标题等信息发送给 api.typesafe.ai。默认只发送标题与摘要，不发送正文；也可以选择仅本地初判。请先在设置页选择并同意。",
+      actionLabel: "打开设置完成首次设置"
+    });
+  }
+
+  function renderKeyGuide(err) {
+    renderGuideCard({
+      kind: "nokey",
+      pillLabel: "未配置",
+      title: "尚未配置 TypeSafe API Key",
+      body: (err && err.message ? err.message + " " : "") + "填写 Key 后模型才会给出最终结论；未配置前不会发送页面内容。",
+      actionLabel: "打开设置"
+    });
   }
 
   /**
@@ -364,6 +509,16 @@
 
   async function evaluate(force) {
     if (S.busy) return;
+    if (!RS.hasConsent(S.settings)) {
+      S.skipped = "consent";
+      if (!S.mounted) mount(true);
+      renderConsentGuide();
+      return;
+    }
+    if (S.settings.privacyMode === "none") {
+      if (S.result) render();
+      return;
+    }
     S.busy = true;
     setBusyUI(true);
     const t0 = performance.now();
@@ -371,16 +526,22 @@
     try {
       const page = S.page || RS.extract.page();
       const state = RS.extract.buildState(page, S.settings);
+      if (!state) {
+        renderError({ code: "PRIVACY_LOCAL", message: "已选择仅本地评估，不会发送页面内容。" });
+        return;
+      }
       const resp = await chrome.runtime.sendMessage({
         type: RS.MSG.EVALUATE,
         payload: { page, state, force: !!force }
       });
 
       if (resp && resp.ok && resp.result) {
+        S.evalError = null;
         const r = Object.assign({}, resp.result);
         if (r.source !== "cache") r.elapsedMs = Math.round(performance.now() - t0);
         r.readingMinutes = r.readingMinutes || RS.heuristics.readingMinutes(page.charCount, page.cjkRatio);
         S.result = r;
+        S.guide = null;
         render();
         expand(true);
       } else if (resp && resp.error) {
@@ -527,43 +688,65 @@
     const r = S.result;
     if (!r) return;
 
+    const heuristic = r.source === "heuristic";
+    S.guide = null;
     const v = RS.VERDICT[r.verdict] || RS.VERDICT.unknown;
-    const accent = r.source === "heuristic" ? "var(--rs-accent)" : v.color;
+    const accent = heuristic ? "var(--rs-text-2)" : v.color;
+    S.wrap.classList.toggle("heuristic", heuristic);
+    S.wrap.classList.toggle(
+      "pending",
+      r.verdict === "pending" || (heuristic && !r.localOnly && !S.evalError)
+    );
+    S.wrap.classList.remove("guide");
     S.wrap.style.setProperty("--accent", accent);
     S.wrap.style.setProperty("--glow", v.glow);
-    S.wrap.classList.toggle("pending", r.verdict === "pending");
 
     // 角标
     const score = composite(r);
-    S.pill.querySelector(".dot").style.background = accent;
-    S.pill.querySelector(".plabel").textContent = r.source === "heuristic" ? "初判" : v.short;
-    S.pill.querySelector(".plabel").style.color = accent;
+    const dot = S.pill.querySelector(".dot");
+    if (dot) dot.style.background = heuristic ? "var(--rs-accent)" : v.color;
+    const plabel = S.pill.querySelector(".plabel");
+    plabel.textContent = heuristic ? "初判" : v.short;
+    plabel.style.color = accent;
     S.pill.querySelector(".pscore").textContent = score == null ? "" : score + "%";
 
     // 卡片
     const pctText = score == null ? "–" : String(score);
     const pctNum = score == null ? 0 : Math.max(0, Math.min(100, score));
-    const srcTag = srcLabel(r);
+    const srcTag = heuristic ? (r.localOnly ? "仅本地模式" : "不作最终结论") : srcLabel(r);
+    const layerClass = heuristic ? " heuristic-title" : "";
+    const heading = heuristic ? "本地初判" : v.label;
+    let statusLine = "";
+    if (heuristic) {
+      const status = r.localOnly
+        ? "仅本地模式：页面内容未发送给任何服务。"
+        : S.evalError
+          ? "模型评估未完成：以上是本地初判，不是最终结论。"
+          : "模型评估中… 结果到达后会覆盖为最终结论。";
+      statusLine = '<div class="evalstatus">' + esc(status) + "</div>";
+    }
 
+    S.card.className = "card" + (heuristic ? " heuristic" : "");
     S.card.innerHTML =
       '<div class="head">' +
         '<div class="headtext">' +
-          '<div class="verdict">' +
-            (r.source === "heuristic" ? "初判" : v.label) +
-            '<span class="src">' + srcTag + "</span>" +
+          '<div class="verdict' + layerClass + '">' +
+            heading +
+            '<span class="src">' + esc(srcTag) + "</span>" +
           "</div>" +
           '<div class="reason">' + esc(r.reason || "") + "</div>" +
         "</div>" +
         '<span class="score">' + pctText + "%</span>" +
-        '<button class="iconbtn" data-act="collapse" title="收起">' + ICON.collapse + "</button>" +
+        '<button class="iconbtn" data-act="collapse" title="收起" aria-label="收起">' + ICON.collapse + "</button>" +
       "</div>" +
       '<div class="scale"><span class="scalefill" style="width:' + pctNum.toFixed(1) + '%"></span></div>' +
+      statusLine +
       warnHTML(r) +
       '<div class="metrics">' +
-        metric(RS.METRIC_LABEL.relevance, r.relevance, r.source === "heuristic") +
-        metric(RS.METRIC_LABEL.novelty, r.novelty, r.source === "heuristic") +
-        metric(RS.METRIC_LABEL.credibility, r.credibility, r.source === "heuristic") +
-        metric(RS.METRIC_LABEL.timelessness, r.timelessness, r.source === "heuristic") +
+        metric(RS.METRIC_LABEL.relevance, r.relevance, heuristic) +
+        metric(RS.METRIC_LABEL.novelty, r.novelty, heuristic) +
+        metric(RS.METRIC_LABEL.credibility, r.credibility, heuristic) +
+        metric(RS.METRIC_LABEL.timelessness, r.timelessness, heuristic) +
       "</div>" +
       chipsHTML(r) +
       pauseMenuHTML() +
@@ -595,6 +778,8 @@
           if (menu) menu.hidden = !menu.hidden;
         } else if (act === "close") {
           hide(true);
+        } else if (act === "options") {
+          sendOpenOptions();
         }
       });
     });
@@ -614,24 +799,46 @@
   }
 
   function renderError(err) {
+    S.evalError = err || { code: "ERROR", message: "评估失败" };
+    const code = S.evalError.code;
+    if (code === "NO_CONSENT") {
+      S.skipped = "consent";
+      if (!S.mounted) mount(true);
+      renderConsentGuide();
+      return;
+    }
+    if (code === "NO_KEY") {
+      S.skipped = "no_key";
+      if (!S.mounted) mount(true);
+      renderKeyGuide(S.evalError);
+      return;
+    }
+    if (code === "PRIVACY_LOCAL") {
+      if (S.result) {
+        decorateLocalOnly(S.result);
+        render();
+        expand(true);
+      }
+      return;
+    }
     // 拿不到正文就没有判定依据。原先这里会拿空页面算一份启发式分数画在错误
     // 提示旁，等于把"没有数据"显示成一个具体结论；现在只报原因。
     if (!S.mounted || !S.page || !S.page.text) {
-      renderFailure(err);
+      renderFailure(S.evalError);
       return;
     }
-    const r = S.result || RS.heuristics.scorePage(S.page, S.settings);
-    S.result = r;
+    if (!S.result) S.result = RS.heuristics.scorePage(S.page, S.settings);
+    S.skipped = "error";
     render();
     if (!S.expanded) expand(true);
     const head = S.card.querySelector(".head");
     if (!head) {
-      renderFailure(err);
+      renderFailure(S.evalError);
       return;
     }
-    head.insertAdjacentElement("afterend", errorBox(err));
+    head.insertAdjacentElement("afterend", errorBox(S.evalError));
     const tag = S.card.querySelector(".src");
-    if (tag) tag.textContent = "失败";
+    if (tag) tag.textContent = S.result && S.result.source === "heuristic" ? "失败 · 本地初判" : "失败";
   }
 
   function warnHTML(r) {
@@ -710,10 +917,10 @@
    * 这一契约成立，统一走 esc()。
    */
   function srcLabel(r) {
-    if (r.source === "heuristic") return "初判";
+    if (r.source === "heuristic") return "不作最终结论";
     if (r.source === "cache") return "缓存";
     if (r.source === "partial") return "预判";
-    if (r.model) return esc(String(r.model).replace(/^jev-/, "jev "));
+    if (r.model) return String(r.model).replace(/^jev-/, "jev ");
     return "模型";
   }
 
@@ -732,7 +939,13 @@
 
   function setBusyUI(on) {
     if (!S.mounted) return;
-    S.wrap.classList.toggle("pending", on || (S.result && S.result.source === "heuristic"));
+    const heuristicPending = !!(
+      S.result &&
+      S.result.source === "heuristic" &&
+      !S.result.localOnly &&
+      !S.evalError
+    );
+    S.wrap.classList.toggle("pending", !!on || heuristicPending);
   }
 
   /* ================= 展开 / 收起 ================= */
@@ -926,7 +1139,10 @@
         mounted: S.mounted,
         expanded: S.expanded,
         skipped: S.skipped || null,
+        guide: S.guide || null,
+        busy: S.busy,
         error: S.error || null,
+        evalError: S.evalError || null,
         result: S.result,
         page: S.page ? { title: S.page.title, domain: S.page.domain, charCount: S.page.charCount } : null
       });

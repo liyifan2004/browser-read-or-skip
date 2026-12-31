@@ -49,12 +49,18 @@ const RESULT_MAP = {
 };
 
 function bootSerp(url, html, chromeOpts = {}) {
+  const store = Object.assign({}, chromeOpts.store || {});
+  store["rs.settings"] = Object.assign(
+    { consentVersion: 1, apiKey: "apikey_test", annotateSerp: true },
+    store["rs.settings"] || {}
+  );
   const env = createEnv({
     url,
     html,
     chromeOpts: Object.assign(
       { onRuntimeSendMessage: () => Promise.resolve({ ok: true, results: RESULT_MAP }) },
-      chromeOpts
+      chromeOpts,
+      { store }
     )
   });
   loadContentScript(env, 1);

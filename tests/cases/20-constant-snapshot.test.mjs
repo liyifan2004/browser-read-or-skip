@@ -91,7 +91,15 @@ describe("常量表 / 默认设置快照", () => {
     // 悄悄加一项就等于把用户的评分基准换掉，而界面上没有任何地方说明。
     a.deepEqual(d.topics, ["AI / 大模型", "浏览器扩展开发", "前端工程"], "默认关注主题不得漂移");
     // 隐私模式的默认值决定了「正文摘录是否离开用户机器」。
-    a.equal(d.privacyMode, "full", "隐私模式默认必须是 full");
+    // BR-1 合规基线：默认只发送标题与摘要，正文摘录必须由用户显式选择。
+    a.equal(d.privacyMode, "titles", "隐私模式默认必须是 titles（仅标题与摘要）");
+    a.equal(d.consentVersion, 0, "初始状态必须是尚未同意");
+    a.equal(RS.hasConsent({}), false, "无 consentVersion 视为未同意");
+    a.equal(RS.hasConsent({ consentVersion: RS.CONSENT_VERSION }), true);
+    a.equal(RS.remoteEnabled({ consentVersion: RS.CONSENT_VERSION, privacyMode: "titles" }), true);
+    a.equal(RS.remoteEnabled({ consentVersion: RS.CONSENT_VERSION, privacyMode: "none" }), false);
+    a.equal(RS.remoteEnabled({ consentVersion: 0, privacyMode: "titles" }), false);
+    a.equal(d.annotateSerp, false, "结果页标注需要可选权限，默认关闭");
     // 判定词与等级标签
     a.deepEqual(RS.VALUE_LABEL, { high: "高", medium: "中", low: "低" });
     a.deepEqual(RS.VERDICT_ORDER, ["read", "skim", "skip"]);

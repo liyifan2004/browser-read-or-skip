@@ -179,6 +179,8 @@
   async function init() {
     S.settings = await RS.storage.getSettings();
     if (!S.settings.enabled || !S.settings.annotateSerp) return;
+    // 未经同意 / 仅本地模式 / 未配置 Key 时不注入任何徽章，也不发评估请求
+    if (!RS.remoteEnabled(S.settings) || !S.settings.apiKey) return;
 
     S.engine = ENGINES.find((e) => {
       try {

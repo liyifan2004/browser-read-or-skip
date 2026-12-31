@@ -50,12 +50,18 @@ function modelResult(over = {}) {
 }
 
 function bootHud(url, html, chromeOpts = {}) {
+  const store = Object.assign({}, chromeOpts.store || {});
+  store["rs.settings"] = Object.assign(
+    { consentVersion: 1, apiKey: "apikey_test" },
+    store["rs.settings"] || {}
+  );
   const env = createEnv({
     url,
     html,
     chromeOpts: Object.assign(
       { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() }) },
-      chromeOpts
+      chromeOpts,
+      { store }
     )
   });
   loadContentScript(env, 0);
@@ -90,6 +96,9 @@ describe("hud / 挂载条件", () => {
     a.ok(root.querySelector(".pill"), "应有角标");
     a.ok(root.querySelector(".card"), "应有卡片");
     a.includes(root.querySelector(".card").innerHTML, "初判", "初判必须自报来源，不能冒充模型结论");
+    a.includes(root.querySelector(".card").innerHTML, "本地初判", "初始层应明确写本地初判");
+    a.includes(root.querySelector(".card").innerHTML, "不作最终结论", "初判必须标注不是最终结论");
+    a.includes(root.querySelector(".card").innerHTML, "模型评估中", "应说明模型仍在评估");
     a.notIncludes(root.querySelector(".card").innerHTML, "jev", "模型还没回来就不该出现模型名");
 
     release({ ok: true, result: modelResult() });
@@ -120,13 +129,40 @@ describe("hud / 挂载条件", () => {
   });
 
   it("搜索结果页让位给结果标注，不弹浮层", async () => {
-    const env = bootHud("https://www.google.com/search?q=manifest+v3", "<!doctype html><html><body><div id='search'></div></body></html>");
+    const env = bootHud(
+      "https://www.google.com/search?q=manifest+v3",
+      "<!doctype html><html><body><div id='search'></div></body></html>",
+      { store: { "rs.settings": { annotateSerp: true } } }
+    );
     await sleep(150);
     a.equal(shadow(env), null, "结果页不该挂浮层");
     const st = await askState(env);
     a.equal(st.ok, true);
     a.equal(st.skipped, "serp", "应说明是「结果页交给标注脚本」");
     a.equal(env.chrome.__log.runtimeSendMessage.length, 0, "不该发评估请求，省 token");
+  });
+
+  it("未同意前：显示同意引导卡，不抽取正文、不发评估请求", async () => {
+    const env = bootHud("https://example.com/post/consent", articleHtml(), {
+      store: { "rs.settings": { consentVersion: 0 } }
+    });
+    await waitFor(() => shadow(env) && shadow(env).querySelector(".card.guide"), { label: "同意引导卡" });
+    const card = shadow(env).querySelector(".card.guide");
+    a.includes(card.textContent, "先确认数据怎么用");
+    a.includes(card.textContent, "打开设置完成首次设置");
+    a.equal(env.chrome.__log.runtimeSendMessage.length, 0, "未同意不得调用评估接口");
+    a.equal(card.innerHTML.includes("可以跳过"), false, "未同意时不得显示判定结论");
+  });
+
+  it("仅本地模式（privacyMode=none）：显示本地初判，不发任何模型请求", async () => {
+    const env = bootHud("https://example.com/post/local", articleHtml(), {
+      store: { "rs.settings": { privacyMode: "none" } }
+    });
+    await waitFor(() => shadow(env) && shadow(env).querySelector(".card.heuristic"), { label: "本地初判卡片" });
+    const root = shadow(env);
+    a.includes(root.querySelector(".card").textContent, "仅本地模式");
+    a.includes(root.querySelector(".card").textContent, "本地初判");
+    a.equal(env.chrome.__log.runtimeSendMessage.length, 0, "仅本地模式不得发评估请求");
   });
 
   it("关掉结果页标注后，结果页仍然弹浮层（否则两边都不管）", async () => {
@@ -211,16 +247,17 @@ describe("hud / 内容与状态", () => {
     a.includes(shadow(env).querySelector(".warn").textContent, "31%");
   });
 
-  it("后台报错（未配置 Key）时展示原因，并给出前往设置的入口", async () => {
+  it("后台报错（未配置 Key）时显示引导卡与打开设置入口，不把初判当最终结论", async () => {
     const env = bootHud("https://example.com/post/nokey", articleHtml(), {
       onRuntimeSendMessage: () =>
         Promise.resolve({ ok: false, error: { code: "NO_KEY", message: "尚未配置 TypeSafe API Key。" } })
     });
-    await waitFor(() => shadow(env) && shadow(env).querySelector(".warn.err"), { label: "错误条出现" });
-    const box = shadow(env).querySelector(".warn.err");
-    a.includes(box.textContent, "尚未配置");
-    a.includes(box.textContent, "前往设置");
-    box.querySelector("[data-act='options']").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    await waitFor(() => shadow(env) && shadow(env).querySelector(".card.guide"), { label: "引导卡出现" });
+    const card = shadow(env).querySelector(".card.guide");
+    a.includes(card.textContent, "尚未配置");
+    a.includes(card.textContent, "打开设置");
+    a.equal(card.textContent.includes("可以跳过"), false, "未配置 Key 时不得把初判画成结论");
+    card.querySelector("[data-act='options']").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
     await waitFor(
       () => env.chrome.__log.runtimeSendMessage.some((m) => m && m.type === env.win.RS.MSG.OPEN_OPTIONS),
       { label: "发出打开设置的消息" }
@@ -235,7 +272,9 @@ describe("hud / 内容与状态", () => {
     await waitFor(() => shadow(env), { label: "浮层挂载" });
     await waitFor(() => shadow(env).querySelector(".warn.err"), { label: "错误条出现" });
     a.includes(shadow(env).querySelector(".warn.err").textContent, "无法连接");
-    a.notEqual(shadow(env).querySelector(".plabel").textContent, "", "本地估算仍应可见");
+    a.notEqual(shadow(env).querySelector(".plabel").textContent, "", "本地初判仍应可见");
+    a.includes(shadow(env).querySelector(".card").textContent, "本地初判");
+    a.includes(shadow(env).querySelector(".card").textContent, "模型评估未完成");
   });
 
   it("卡片上的字段随后台返回的判定变化（跳过 → 灰蓝色系）", async () => {
@@ -424,7 +463,7 @@ describe("hud / 交互", () => {
     a.equal((await askState(again)).skipped, "blocked");
   });
 
-  it("发送给后台的 state 带上关注主题与正文", async () => {
+  it("默认仅标题模式：state 不带正文；切到 full 才发送正文摘录", async () => {
     let payload = null;
     const env = bootHud("https://example.com/post/state", articleHtml(), {
       onRuntimeSendMessage: (msg) => {
@@ -434,9 +473,22 @@ describe("hud / 交互", () => {
     });
     await waitFor(() => payload, { label: "请求发出" });
     a.equal(payload.page.url, "https://example.com/post/state");
-    a.isString(payload.state.content);
-    a.gt(payload.state.content.length, 100, "默认应发送正文摘录");
+    a.equal(payload.state.content, undefined, "默认仅标题模式不得发送正文");
+    a.equal(payload.state.title, "浏览器扩展开发实战：Service Worker 生命周期");
     a.isArray(payload.state.focusTopics);
     a.notIncludes(JSON.stringify(payload.state), "undefined");
+
+    let fullPayload = null;
+    const envFull = bootHud("https://example.com/post/state-full", articleHtml(), {
+      store: { "rs.settings": { privacyMode: "full" } },
+      onRuntimeSendMessage: (msg) => {
+        fullPayload = msg.payload;
+        return Promise.resolve({ ok: true, result: modelResult() });
+      }
+    });
+    await waitFor(() => fullPayload, { label: "full 模式请求发出" });
+    a.isString(fullPayload.state.content);
+    a.gt(fullPayload.state.content.length, 100, "full 模式应发送正文摘录");
+    void envFull;
   });
 });
