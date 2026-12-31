@@ -209,11 +209,18 @@ describe("extract / buildState 隐私与截断", () => {
     a.includes(s.note, "标题与摘要");
   });
 
-  it("没有任何设置时使用默认值，不抛错", () => {
+  it("没有任何设置时使用默认值（titles），不抛错且不发送正文", () => {
     const env = boot();
     const s = env.win.RS.extract.buildState(page, undefined);
-    a.includes(s.content, "正文");
+    a.equal(s.content, undefined, "默认仅标题与摘要，不得携带正文");
+    a.equal(s.stats, undefined);
     a.deepEqual(s.focusTopics, [], "没设置主题时给空数组而不是 undefined");
+  });
+
+  it("none 模式（仅本地初判）不构造可发送的 state", () => {
+    const env = boot();
+    const s = env.win.RS.extract.buildState(page, { privacyMode: "none" });
+    a.equal(s, null, "仅本地模式返回 null，调用方不得发请求");
   });
 
   it("state 可被 JSON 序列化（undefined 字段不会污染请求体）", () => {

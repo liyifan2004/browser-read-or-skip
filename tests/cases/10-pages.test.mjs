@@ -39,6 +39,19 @@ function optionsReady(env) {
 
 const errText = (env) => env.pageErrors.map((e) => (e && e.message) || String(e));
 
+/** 默认已同意且已配置 Key 的 store，用于测试结果/错误/开关等进入主流程的场景 */
+function withConsent(store = {}) {
+  return Object.assign({}, store, {
+    "rs.settings": Object.assign({ consentVersion: 1, apiKey: "apikey_test" }, store["rs.settings"] || {})
+  });
+}
+
+function setValue(env, id, value) {
+  const el = env.doc.getElementById(id);
+  el.value = value;
+  el.dispatchEvent(new env.win.Event("input", { bubbles: true }));
+}
+
 function hudState(over = {}) {
   return Object.assign(
     {
@@ -88,7 +101,10 @@ describe("popup / 渲染", () => {
   });
 
   it("展示判定结论、指标与元信息", async () => {
-    const env = loadPage("src/popup/popup.html", { onTabsSendMessage: () => Promise.resolve(hudState()) });
+    const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
+      onTabsSendMessage: () => Promise.resolve(hudState())
+    });
     await popupReady(env);
 
     a.equal(env.doc.getElementById("vlabel").textContent, "值得认真读");
@@ -117,6 +133,7 @@ describe("popup / 渲染", () => {
 
   it("高重复度时弹出「可能没有太多新信息」标记", async () => {
     const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
       onTabsSendMessage: () => Promise.resolve(hudState({ result: Object.assign(hudState().result, { warning: "redundant" }) }))
     });
     await popupReady(env);
@@ -132,6 +149,7 @@ describe("popup / 渲染", () => {
     ];
     for (const [skipped, expect, titleExpect] of cases) {
       const env = loadPage("src/popup/popup.html", {
+        store: withConsent(),
         onTabsSendMessage: () => Promise.resolve({ ok: true, mounted: false, skipped, result: null, page: null })
       });
       await waitFor(() => !env.doc.getElementById("unsupported").hidden, { label: skipped + " 提示" });
@@ -143,6 +161,7 @@ describe("popup / 渲染", () => {
 
   it("内容脚本联系不上时给出可操作的提示", async () => {
     const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
       onTabsSendMessage: () => Promise.reject(new Error("Could not establish connection"))
     });
     await waitFor(() => !env.doc.getElementById("unsupported").hidden, { label: "兜底提示" });
@@ -151,6 +170,7 @@ describe("popup / 渲染", () => {
 
   it("扩展自身的页面被识别为不可注入", async () => {
     const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
       tabs: [{ id: 1, active: true, url: "chrome://extensions" }],
       onTabsSendMessage: () => Promise.reject(new Error("no receiver"))
     });
@@ -160,10 +180,10 @@ describe("popup / 渲染", () => {
 
   it("统计行显示已评估页数、建议跳过数与缓存条数", async () => {
     const env = loadPage("src/popup/popup.html", {
-      store: {
+      store: withConsent({
         "rs.stats": { calls: 12, inputTokens: 9000, outputTokens: 2000, pages: 10, verdicts: { read: 4, skim: 3, skip: 3 } },
         "rs.cache": { "https://a.com/1": { at: Date.now(), partial: false, result: {} } }
-      },
+      }),
       onTabsSendMessage: () => Promise.resolve(hudState())
     });
     await waitFor(() => env.doc.getElementById("stats").textContent.includes("10"), { label: "统计渲染" });
@@ -173,12 +193,70 @@ describe("popup / 渲染", () => {
     a.includes(t, "缓存");
     a.includes(t, "1");
   });
+
+  it("首次同意前：显示同意引导卡，不联系页面、不发请求", async () => {
+    let sent = 0;
+    const env = loadPage("src/popup/popup.html", {
+      store: {},
+      onTabsSendMessage: () => {
+        sent++;
+        return Promise.resolve(hudState());
+      }
+    });
+    await popupReady(env);
+    a.equal(env.doc.getElementById("guide").hidden, false, "应显示引导卡");
+    a.includes(env.doc.getElementById("guideTitle").textContent, "先确认数据怎么用");
+    a.includes(env.doc.getElementById("guideDesc").textContent, "api.typesafe.ai");
+    a.includes(env.doc.getElementById("guideDesc").textContent, "默认只发送标题与摘要");
+    a.equal(env.doc.getElementById("card").hidden, true, "同意前不得显示判定卡");
+    a.equal(env.doc.getElementById("toggles").hidden, true);
+    a.equal(sent, 0, "同意前不得联系内容脚本");
+    env.doc.getElementById("guideAction").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    a.equal(env.chrome.__log.openOptions, 1, "主按钮应打开设置页");
+  });
+
+  it("已同意但未填 Key：显示填写 Key 引导，不把初判当最终结论", async () => {
+    let sent = 0;
+    const env = loadPage("src/popup/popup.html", {
+      store: { "rs.settings": { consentVersion: 1, apiKey: "" } },
+      onTabsSendMessage: () => {
+        sent++;
+        return Promise.resolve(hudState({ result: Object.assign(hudState().result, { source: "heuristic" }) }));
+      }
+    });
+    await popupReady(env);
+    a.equal(env.doc.getElementById("guide").hidden, false);
+    a.includes(env.doc.getElementById("guideTitle").textContent, "先填写 TypeSafe API Key");
+    a.equal(env.doc.getElementById("card").hidden, true);
+    a.equal(sent, 0, "没填 Key 不应注入/评估页面");
+  });
+
+  it("初判与最终结论分层显示：初判用中性样式并标注不作最终结论", async () => {
+    const heuristic = Object.assign(hudState().result, {
+      source: "heuristic",
+      verdict: "skip",
+      relevance: 0,
+      novelty: 50,
+      credibility: 55,
+      reason: "本地初判（不作最终结论）：相关度约 0%"
+    });
+    const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
+      onTabsSendMessage: () => Promise.resolve(hudState({ result: heuristic, busy: true }))
+    });
+    await popupReady(env);
+    a.equal(env.doc.getElementById("vlabel").textContent, "本地初判");
+    a.equal(env.doc.getElementById("layer").hidden, false);
+    a.includes(env.doc.getElementById("layer").textContent, "不作最终结论");
+    a.includes(env.doc.getElementById("evalstatus").textContent, "模型评估中");
+    a.ok(env.doc.getElementById("card").classList.contains("heuristic"));
+  });
 });
 
 describe("popup / 交互", () => {
   it("两个开关反映当前设置，改动会写回存储", async () => {
     const env = loadPage("src/popup/popup.html", {
-      store: { "rs.settings": { showHud: true, annotateSerp: true } },
+      store: withConsent({ "rs.settings": { showHud: true, annotateSerp: true } }),
       onTabsSendMessage: () => Promise.resolve(hudState())
     });
     await popupReady(env);
@@ -202,6 +280,7 @@ describe("popup / 交互", () => {
   it("重新评估会请求内容脚本强制刷新", async () => {
     const sent = [];
     const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
       onTabsSendMessage: (tabId, msg) => {
         sent.push(msg);
         return Promise.resolve(hudState());
@@ -252,6 +331,8 @@ describe("options / 表单", () => {
     a.includes(env.doc.getElementById("siteBlocklist").value, "localhost");
     a.equal(env.doc.querySelectorAll("#topicTags .tag").length, 2);
     a.includes(env.doc.getElementById("ver").textContent, env.win.RS.version);
+    a.includes(env.doc.getElementById("ver").textContent, "jev-1.13.0", "版本条应显示原始模型 ID");
+    a.notIncludes(env.doc.getElementById("ver").textContent, "Jev latest");
   });
 
   it("API Key 默认打码，可点按钮显示", async () => {
@@ -295,10 +376,12 @@ describe("options / 表单", () => {
     const env = bootOptions({ store: { "rs.settings": { topics: [] } } });
     await optionsReady(env);
 
-    env.doc.getElementById("apiKey").value = "apikey_new";
-    env.doc.getElementById("model").value = "jev-1.13.0";
-    env.doc.getElementById("excerptChars").value = "1234";
-    env.doc.getElementById("cacheTtl").value = "3";
+    a.equal(env.doc.getElementById("save").disabled, true, "无修改时保存按钮应禁用");
+    setValue(env, "apiKey", "apikey_new");
+    setValue(env, "model", "jev-1.13.0");
+    setValue(env, "excerptChars", "1234");
+    setValue(env, "cacheTtl", "3");
+    a.equal(env.doc.getElementById("save").disabled, false, "有修改时保存按钮应可点");
     env.doc.getElementById("save").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
 
     await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("已保存"), { label: "保存反馈" });
@@ -307,14 +390,15 @@ describe("options / 表单", () => {
     a.equal(saved.model, "jev-1.13.0");
     a.equal(saved.excerptChars, 1234);
     a.equal(saved.cacheTtlMs, 3 * 24 * 60 * 60 * 1000, "天要换算成毫秒");
+    a.equal(env.doc.getElementById("save").disabled, true, "保存后按钮回到禁用");
   });
 
   it("数值越界会被夹紧到合法区间", async () => {
     const env = bootOptions({ store: { "rs.settings": {} } });
     await optionsReady(env);
-    env.doc.getElementById("excerptChars").value = "999999";
-    env.doc.getElementById("timeout").value = "1";
-    env.doc.getElementById("cacheLimit").value = "-5";
+    setValue(env, "excerptChars", "999999");
+    setValue(env, "timeout", "1");
+    setValue(env, "cacheLimit", "-5");
     env.doc.getElementById("save").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
     await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("已保存"), { label: "保存反馈" });
     const saved = env.chrome.__store["rs.settings"];
@@ -323,7 +407,7 @@ describe("options / 表单", () => {
     a.equal(saved.cacheLimit, 50);
   });
 
-  it("清空缓存与恢复默认设置可用", async () => {
+  it("清空缓存与恢复默认设置需要确认后才执行", async () => {
     const env = bootOptions({
       store: {
         "rs.settings": { apiKey: "apikey_x", excerptChars: 1234 },
@@ -333,12 +417,40 @@ describe("options / 表单", () => {
     await optionsReady(env);
 
     env.doc.getElementById("clearCache").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    a.equal(env.doc.getElementById("clearCacheConfirm").hidden, false, "第一次点击只展开确认条");
+    a.ok(env.chrome.__store["rs.cache"]["https://a.com/1"], "确认前不得清空缓存");
+    env.doc.getElementById("clearCacheConfirmBtn").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
     await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("缓存已清空"), { label: "清缓存反馈" });
     a.deepEqual(env.chrome.__store["rs.cache"], {});
+    a.equal(env.doc.getElementById("clearCacheConfirm").hidden, true);
 
     env.doc.getElementById("resetSettings").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
-    await waitFor(() => env.doc.getElementById("excerptChars").value === "6000", { label: "恢复默认" });
+    a.equal(env.doc.getElementById("resetConfirm").hidden, false, "第一次点击只展开确认条");
+    a.equal(env.doc.getElementById("apiKey").value, "apikey_x", "确认前不得清空 Key");
+    env.doc.getElementById("resetConfirmBtn").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("已恢复默认设置"), {
+      label: "恢复默认提示"
+    });
+    a.equal(env.doc.getElementById("excerptChars").value, "6000");
     a.equal(env.doc.getElementById("apiKey").value, "", "恢复默认会清掉 Key，用户需要重新填");
+    a.notIncludes(env.doc.getElementById("saveHint").textContent, "记得保存");
+    a.includes(env.doc.getElementById("saveHint").textContent, "API Key 已清空");
+    a.equal(env.doc.getElementById("consentPanel").hidden, false, "恢复默认后需要重新同意");
+    a.equal(env.chrome.__store["rs.settings"].consentVersion || 0, 0);
+  });
+
+  it("首次同意：默认选中仅标题模式，同意后写入 consentVersion 并收起同意面板", async () => {
+    const env = bootOptions({ store: {} });
+    await optionsReady(env);
+    a.equal(env.doc.getElementById("consentPanel").hidden, false, "未同意时应显示同意面板");
+    const picked = env.doc.querySelector('input[name="consentPrivacy"]:checked');
+    a.equal(picked.value, "titles", "默认必须选中仅标题与摘要");
+    env.doc.getElementById("consentAgree").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    await waitFor(() => env.doc.getElementById("consentPanel").hidden, { label: "同意后收起" });
+    const saved = env.chrome.__store["rs.settings"];
+    a.equal(saved.consentVersion, 1);
+    a.equal(saved.privacyMode, "titles");
+    a.equal(env.doc.getElementById("keyGuide").hidden, false, "同意后未填 Key 显示引导");
   });
 
   it("用量面板给出调用次数、token 与估算花费", async () => {
@@ -401,5 +513,99 @@ describe("options / 连接自测", () => {
     const t = env.doc.getElementById("testResult").textContent;
     a.includes(t, "API Key");
     a.includes(t, "早期访问");
+  });
+});
+
+describe("options / 保存守卫与权限请求", () => {
+  it("修改后离开页面会触发 beforeunload 拦截；未修改不拦截", async () => {
+    const env = loadPage("src/options/options.html", { store: withConsent() });
+    await optionsReady(env);
+    const clean = new env.win.Event("beforeunload", { cancelable: true });
+    env.win.dispatchEvent(clean);
+    a.equal(clean.defaultPrevented, false, "未修改时不应拦截离开");
+    setValue(env, "model", "jev-changed");
+    const dirty = new env.win.Event("beforeunload", { cancelable: true });
+    env.win.dispatchEvent(dirty);
+    a.equal(dirty.defaultPrevented, true, "有未保存修改时应拦截离开");
+  });
+
+  it("保存时开启搜索结果标注会请求可选权限；被拒绝则保持关闭并提示", async () => {
+    const env = loadPage("src/options/options.html", {
+      store: withConsent({ "rs.settings": { annotateSerp: false } }),
+      permissionRequestResult: false
+    });
+    await optionsReady(env);
+    const serp = env.doc.getElementById("annotateSerp");
+    serp.checked = true;
+    serp.dispatchEvent(new env.win.Event("change", { bubbles: true }));
+    env.doc.getElementById("save").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("已保存"), { label: "保存完成" });
+    const reqs = env.chrome.__log.permissionRequests.filter((r) => r.op === "request");
+    a.equal(reqs.length, 1, "应请求一次可选权限");
+    a.deepEqual(
+      reqs[0].query.origins,
+      env.win.RS.engines.allMatchPatterns(),
+      "请求的 origins 应来自单一事实源"
+    );
+    a.equal(env.chrome.__store["rs.settings"].annotateSerp, false, "权限被拒不得保存为开启");
+    a.equal(serp.checked, false, "复选框应回滚为关闭");
+    a.includes(env.doc.getElementById("saveHint").textContent, "未授权");
+  });
+
+  it("开启结果页标注并同意授权后，保存为 true 并触发脚本同步", async () => {
+    const env = loadPage("src/options/options.html", {
+      store: withConsent({ "rs.settings": { annotateSerp: false } }),
+      permissionRequestResult: true
+    });
+    await optionsReady(env);
+    const serp = env.doc.getElementById("annotateSerp");
+    serp.checked = true;
+    serp.dispatchEvent(new env.win.Event("change", { bubbles: true }));
+    env.doc.getElementById("save").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
+    await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("已保存"), { label: "保存完成" });
+    a.equal(env.chrome.__store["rs.settings"].annotateSerp, true);
+    a.equal(
+      env.chrome.__log.runtimeSendMessage.some((m) => m && m.type === env.win.RS.MSG.SYNC_SCRIPTS),
+      true,
+      "保存后应通知后台同步动态内容脚本"
+    );
+  });
+});
+
+describe("popup / 按需注入与可选权限", () => {
+  it("页面还没有 HUD 时：打开弹窗通过 activeTab + scripting 注入脚本后展示结果", async () => {
+    let injected = false;
+    const env = loadPage("src/popup/popup.html", {
+      store: withConsent(),
+      onExecuteScript: (details) => {
+        injected = true;
+        a.deepEqual(details.files, env.win.RS.HUD_SCRIPTS, "应按 HUD 清单注入");
+        return Promise.resolve([]);
+      },
+      onTabsSendMessage: () => {
+        if (!injected) return Promise.reject(new Error("Could not establish connection"));
+        return Promise.resolve(hudState());
+      }
+    });
+    await popupReady(env);
+    await waitFor(() => env.doc.getElementById("vlabel").textContent === "值得认真读", { label: "结果渲染" });
+    a.equal(env.chrome.__log.scriptingExecuted.length, 1, "应执行一次脚本注入");
+    a.equal(env.chrome.__log.scriptingExecuted[0].target.tabId, 1);
+  });
+
+  it("弹窗开启搜索结果标注：权限被拒时复选框回滚并给出提示", async () => {
+    const env = loadPage("src/popup/popup.html", {
+      store: withConsent({ "rs.settings": { annotateSerp: false } }),
+      permissionRequestResult: false,
+      onTabsSendMessage: () => Promise.resolve(hudState())
+    });
+    await popupReady(env);
+    const serp = env.doc.getElementById("tg-serp");
+    serp.checked = true;
+    serp.dispatchEvent(new env.win.Event("change", { bubbles: true }));
+    await waitFor(() => !env.doc.getElementById("serpHint").hidden, { label: "权限提示" });
+    a.equal(serp.checked, false, "拒绝权限后开关回滚");
+    a.includes(env.doc.getElementById("serpHint").textContent, "授权");
+    a.notEqual(env.chrome.__store["rs.settings"].annotateSerp, true, "不得写入开启状态");
   });
 });

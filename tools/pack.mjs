@@ -5,6 +5,7 @@
  *   node tools/pack.mjs                # 生成 read-or-skip.zip
  *   node tools/pack.mjs --versioned    # 生成 read-or-skip-<版本>.zip（发布用）
  *   node tools/pack.mjs --check        # 只自检，不写 zip
+ *   node tools/pack.mjs --root <dir>   # 对指定目录执行自检/打包（测试用）
  *
  * 为什么要白名单而不是黑名单：
  * 黑名单（"排除 tools/ tests/ docs/"）会在新增目录时静默漏排——只要有人
@@ -23,8 +24,18 @@ import url from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
+const DEFAULT_ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
+const ROOT = resolveRootArg();
 const CHECK_ONLY = process.argv.includes("--check");
+
+function resolveRootArg() {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--root" && args[i + 1]) return path.resolve(args[i + 1]);
+    if (args[i].startsWith("--root=")) return path.resolve(args[i].slice("--root=".length));
+  }
+  return DEFAULT_ROOT;
+}
 
 /**
  * 产物文件名。
@@ -55,7 +66,6 @@ const OUT_ZIP = outZipPath();
 
 /** 进包的顶层目录 / 文件（白名单） */
 const INCLUDE_TOP = new Set(["manifest.json", "README.md", "LICENSE"]);
-const INCLUDE_DIRS = ["src", "icons"];
 
 /** 永远不进包的文件（相对仓库根） */
 const NEVER_SHIP = [
@@ -90,6 +100,31 @@ const RUNTIME_SRC = [
   "popup/popup.js",
 ];
 
+/** 运行时图标（与 manifest 引用一致） */
+const RUNTIME_ICONS = [
+  "icons/icon16.png",
+  "icons/icon32.png",
+  "icons/icon48.png",
+  "icons/icon128.png",
+];
+
+/**
+ * 打包内容密钥扫描。
+ * 只按文件名排除 config.js 不够：Key 被复制到别的文件、或误入 .env / 私钥时，
+ * 需要在出包前从内容上拦住。占位符 apikey_xxxxxxxx_xxxxxxxx 明确放行。
+ */
+const SECRET_PATTERNS = [
+  {
+    name: "TypeSafe API Key",
+    re: /apikey_[A-Za-z0-9_-]{16,}/g,
+    allow: (m) => /^apikey_x+(_x+)+$/i.test(m),
+  },
+  { name: "PEM private key", re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g },
+  { name: "OpenAI-style API Key", re: /\bsk-[A-Za-z0-9_-]{20,}\b/g },
+  { name: "GitHub token", re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b/g },
+  { name: "AWS access key", re: /\bAKIA[0-9A-Z]{16}\b/g },
+];
+
 function fail(msg) {
   console.error(`  FAIL  ${msg}`);
   process.exitCode = 1;
@@ -99,27 +134,43 @@ function ok(msg) {
   console.log(`  ok    ${msg}`);
 }
 
-/** 收集要打包的文件（相对仓库根，正斜杠路径），递归 */
+function maskSecret(s) {
+  if (!s || s.length <= 10) return "***";
+  return s.slice(0, 6) + "…" + s.slice(-2);
+}
+
+/** 收集要打包的文件（严格白名单：顶层文件 + RUNTIME_SRC + 图标，不做目录遍历） */
 function collectFiles() {
   const files = [];
   for (const name of INCLUDE_TOP) {
     if (fs.existsSync(path.join(ROOT, name))) files.push(name);
   }
-  const walk = (dir, prefix) => {
-    const base = path.join(ROOT, dir);
-    if (!fs.existsSync(base)) return;
-    for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
-      const rel = `${prefix}/${entry.name}`;
-      if (entry.isDirectory()) {
-        walk(`${dir}/${entry.name}`, rel);
-      } else if (entry.isFile()) {
-        if (NEVER_SHIP.includes(rel)) continue;
-        files.push(rel);
+  for (const rel of RUNTIME_SRC) {
+    const full = `src/${rel}`;
+    if (fs.existsSync(path.join(ROOT, full))) files.push(full);
+  }
+  for (const rel of RUNTIME_ICONS) {
+    if (fs.existsSync(path.join(ROOT, rel))) files.push(rel);
+  }
+  return [...new Set(files)].sort();
+}
+
+/** 扫描待打包文件内容，返回命中的密钥模式（不打印完整密钥） */
+function scanForSecrets(files) {
+  const findings = [];
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    for (const { name, re, allow } of SECRET_PATTERNS) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(text))) {
+        if (allow && allow(m[0])) continue;
+        const line = text.slice(0, m.index).split("\n").length;
+        findings.push({ file: rel, line, name, sample: maskSecret(m[0]) });
       }
     }
-  };
-  for (const dir of INCLUDE_DIRS) walk(dir, dir);
-  return files.sort();
+  }
+  return findings;
 }
 
 function checkFiles(files) {
@@ -164,6 +215,16 @@ function checkFiles(files) {
   // 5. manifest 自身的基本形态
   if (manifest.manifest_version !== 3) fail("manifest_version 必须为 3");
   if (!manifest.background?.service_worker) fail("manifest 缺少 background.service_worker");
+
+  // 6. 内容扫描：待打包文件里不得出现密钥 / 私钥模式
+  const findings = scanForSecrets(files);
+  if (findings.length) {
+    for (const f of findings) {
+      fail(`内容扫描命中 ${f.name}：${f.file}:${f.line}（${f.sample}）`);
+    }
+  } else {
+    ok(`内容扫描通过：${files.length} 个文件未发现密钥模式`);
+  }
 
   return { manifest, referenced };
 }

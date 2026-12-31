@@ -104,12 +104,18 @@ function payloadEveryField(result, payload) {
 }
 
 function bootHud(url, html, chromeOpts = {}) {
+  const store = Object.assign({}, chromeOpts.store || {});
+  store["rs.settings"] = Object.assign(
+    { consentVersion: 1, apiKey: "apikey_test" },
+    store["rs.settings"] || {}
+  );
   const env = createEnv({
     url,
     html,
     chromeOpts: Object.assign(
       { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() }) },
-      chromeOpts
+      chromeOpts,
+      { store }
     )
   });
   loadContentScript(env, 0);

@@ -54,7 +54,10 @@ describe("hud / 启动失败", () => {
     const env = createEnv({
       url: "https://example.com/post/broken",
       html: articleHtml(),
-      chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: null }) }
+      chromeOpts: {
+        store: { "rs.settings": { consentVersion: 1, apiKey: "apikey_test" } },
+        onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: null })
+      }
     });
     loadContentScript(env, 0);
     // whenReady 还没到，先让抽取必然失败
@@ -99,7 +102,10 @@ describe("hud / 启动失败", () => {
       url,
       html: articleHtml(),
       chromeOpts: {
-        store: { "rs.cache": { [url]: { result: modelResult(), at: Date.now() } } },
+        store: {
+          "rs.settings": { consentVersion: 1, apiKey: "apikey_test" },
+          "rs.cache": { [url]: { result: modelResult(), at: Date.now() } }
+        },
         onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() })
       }
     });
@@ -133,6 +139,7 @@ describe("popup / 启动失败的说明", () => {
       url: "chrome-extension://readorskip/popup.html",
       html: popupHtml(),
       chromeOpts: {
+        store: { "rs.settings": { consentVersion: 1, apiKey: "apikey_test" } },
         tabs: [{ id: 1, active: true, url: "https://example.com/post/broken" }],
         onTabsSendMessage: () => Promise.resolve({ ok: true, skipped: "error", error: "抽取炸了" })
       }

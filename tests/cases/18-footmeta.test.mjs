@@ -57,7 +57,10 @@ async function boot(freezeClock) {
   const env = createEnv({
     url: "https://example.com/post/footmeta",
     html: articleHtml(),
-    chromeOpts: { onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() }) }
+    chromeOpts: {
+      store: { "rs.settings": { consentVersion: 1, apiKey: "apikey_test" } },
+      onRuntimeSendMessage: () => Promise.resolve({ ok: true, result: modelResult() })
+    }
   });
   // 冻结时钟：评估开始与结束取到同一个值，elapsedMs 必然是 0
   if (freezeClock) env.win.performance.now = () => 0;

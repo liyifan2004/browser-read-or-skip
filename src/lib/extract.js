@@ -132,7 +132,9 @@
 
   /** 构造发给 Jev 的 state（受隐私模式与长度上限约束） */
   function buildState(pageData, settings) {
-    const privacy = (settings && settings.privacyMode) || "full";
+    const privacy = (settings && settings.privacyMode) || "titles";
+    // 仅本地模式：不构造任何可发送给远程的 state
+    if (privacy === "none") return null;
     const excerptChars = (settings && settings.excerptChars) || 6000;
     const state = {
       url: pageData.url,

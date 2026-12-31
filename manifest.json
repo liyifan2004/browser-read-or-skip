@@ -3,12 +3,24 @@
   "name": "Read or Skip — 值得读吗",
   "short_name": "Read or Skip",
   "version": "1.2.1",
-  "description": "网页打开即刻判断：值得认真读 / 快速扫 / 可以跳过。并标注相关度、新信息程度、阅读价值与可信度。由 TypeSafe Jev 决策模型驱动。",
+  "description": "主动触发判断当前网页是否值得读：值得认真读 / 快速扫 / 可以跳过，并标注相关度、新信息、阅读价值与可信度。由 TypeSafe Jev 驱动。",
   "minimum_chrome_version": "116",
 
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage", "activeTab", "scripting"],
 
   "host_permissions": ["https://api.typesafe.ai/*"],
+
+  "optional_host_permissions": [
+    "*://*.google.com/search*",
+    "*://*.google.com.hk/search*",
+    "*://*.google.com.tw/search*",
+    "*://*.bing.com/search*",
+    "*://*.baidu.com/s*",
+    "*://*.baidu.com/from*",
+    "*://*.duckduckgo.com/*",
+    "*://*.search.brave.com/search*",
+    "*://*.sogou.com/web*"
+  ],
 
   "background": {
     "service_worker": "src/background/service-worker.js"
@@ -36,46 +48,6 @@
     "page": "src/options/options.html",
     "open_in_tab": true
   },
-
-  "content_scripts": [
-    {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": [
-        "src/lib/namespace.js",
-        "src/lib/constants.js",
-        "src/lib/engines.js",
-        "src/lib/storage.js",
-        "src/lib/heuristics.js",
-        "src/lib/extract.js",
-        "src/content/hud.js"
-      ],
-      "run_at": "document_start",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "*://*.google.com/search*",
-        "*://*.google.com.hk/search*",
-        "*://*.google.com.tw/search*",
-        "*://*.bing.com/search*",
-        "*://*.baidu.com/s*",
-        "*://*.baidu.com/from*",
-        "*://*.duckduckgo.com/*",
-        "*://*.search.brave.com/search*",
-        "*://*.sogou.com/web*"
-      ],
-      "js": [
-        "src/lib/namespace.js",
-        "src/lib/constants.js",
-        "src/lib/engines.js",
-        "src/lib/storage.js",
-        "src/lib/heuristics.js",
-        "src/content/serp.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    }
-  ],
 
   "commands": {
     "toggle-panel": {

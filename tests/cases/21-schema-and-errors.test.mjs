@@ -24,6 +24,14 @@ function loadPage(relHtml, opts = {}) {
   const html = readFile(relHtml);
   const dir = path.posix.dirname(relHtml);
   const { fetch, ...chromeOpts } = opts;
+  if (/popup\.html$/.test(relHtml)) {
+    const store = Object.assign({}, chromeOpts.store || {});
+    store["rs.settings"] = Object.assign(
+      { consentVersion: 1, apiKey: "apikey_test" },
+      store["rs.settings"] || {}
+    );
+    chromeOpts.store = store;
+  }
   const env = createEnv({ url: "https://read-or-skip.test/" + relHtml, html, chromeOpts, fetch });
   const srcs = [...html.matchAll(/<script src="([^"]+)"\s*>/g)].map((m) => m[1]);
   for (const src of srcs) {
@@ -208,6 +216,7 @@ describe("失败出口 / 每一个都要留下可读原因", () => {
     await optionsReady(env);
     const field = env.doc.getElementById("siteBlocklist");
     field.value = "a.com\n\n  \nb.com\n";
+    field.dispatchEvent(new env.win.Event("input", { bubbles: true }));
     env.doc.getElementById("save").dispatchEvent(new env.win.MouseEvent("click", { bubbles: true }));
     await waitFor(() => env.doc.getElementById("saveHint").textContent.includes("已保存"), { label: "保存完成" });
     const stored = env.chrome.__store["rs.settings"];

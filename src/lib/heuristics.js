@@ -2,8 +2,8 @@
  * Read or Skip —— 本地启发式打分。
  *
  * 作用：在模型返回之前（通常 0~80ms 内）先基于 URL / DOM 结构 / 关键词重合度
- * 给出一个"粗判"，让界面立刻有东西可看。模型结果到达后覆盖它。
- * 界面必须明确标注这是"本地估算"，不能冒充模型结论。
+ * 给出一个"本地初判"，让界面立刻有东西可看。模型结果到达后覆盖它。
+ * 界面必须明确标注这是"本地初判（不作最终结论）"，不能冒充模型结论。
  */
 (function (RS) {
   /* ---------------- 域名可信度 ---------------- */
@@ -121,6 +121,39 @@
     return termRegex(term, false).test(haystack);
   }
 
+  const CJK_RE = /[\u3400-\u9fff]/;
+
+  /**
+   * 把主题短语拆成可匹配单元。
+   *
+   * 中文没有空格分词：整词「浏览器扩展开发」去匹配「浏览器扩展的 Service Worker…」
+   * 会得到 0 次命中（旧实现的 0% 误判）。这里把含中文的短语拆成相邻二元组
+   * （浏览器扩展开发 → 浏览 / 览器 / 器扩 / 扩展 / 展开 / 开发），
+   * 英文与数字片段保持整词（AI 仍卡词边界，避免 email 命中 ai）。
+   */
+  function matchUnits(term) {
+    if (!CJK_RE.test(term)) return [term];
+    const units = [];
+    const re = /[\u3400-\u9fff]+|[a-z0-9][a-z0-9\-_.+#]*/gi;
+    let m;
+    while ((m = re.exec(term))) {
+      const chunk = m[0];
+      if (CJK_RE.test(chunk)) {
+        if (chunk.length >= 3) {
+          for (let i = 0; i < chunk.length - 1; i++) {
+            const pair = chunk.slice(i, i + 2);
+            if (!units.includes(pair)) units.push(pair);
+          }
+        } else if (!units.includes(chunk)) {
+          units.push(chunk);
+        }
+      } else if (!units.includes(chunk)) {
+        units.push(chunk);
+      }
+    }
+    return units.length ? units : [term];
+  }
+
   /**
    * 主题关键词重合度 → 0~1。
    *
@@ -145,19 +178,38 @@
       if (!terms.length) continue;
       usedTopics++;
 
-      let hits = 0;
-      let titleHits = 0;
+      let topicBest = 0;
+      let topicMatched = false;
       for (const term of terms) {
-        hits += Math.min(countTerm(hay, term), 4);
-        if (hasTerm(titleHay, term)) titleHits++;
+        const units = matchUnits(term);
+        let totalHits = 0;
+        let matchedUnits = 0;
+        let titleUnits = 0;
+        for (const unit of units) {
+          const count = countTerm(hay, unit);
+          if (count > 0) matchedUnits++;
+          totalHits += Math.min(count, 4);
+          if (hasTerm(titleHay, unit)) titleUnits++;
+        }
+        let coverage;
+        let titleBonus;
+        if (units.length === 1) {
+          // 单单元（英文词 / 双字中文）保持原有校准：命中一次约 1/3，三次封顶
+          coverage = Math.min(1, totalHits / 3);
+          titleBonus = titleUnits;
+        } else {
+          const presence = matchedUnits / units.length;
+          const freq = Math.min(1, totalHits / (units.length * 3));
+          // presence 开平方：短语的大部分二元组出现时就视为强命中（如「浏览器扩展」↔「浏览器扩展开发」）
+          coverage = Math.sqrt(presence) * (0.55 + 0.45 * freq);
+          titleBonus = titleUnits / units.length;
+        }
+        if (matchedUnits > 0) topicMatched = true;
+        const score = coverage * 0.85 + titleBonus * 0.15;
+        if (score > topicBest) topicBest = score;
       }
-
-      const coverage = Math.min(1, hits / (terms.length * 3));
-      const titleBonus = titleHits / terms.length;
-      if (coverage > 0.2) matched++;
-
-      const score = coverage * 0.85 + titleBonus * 0.15;
-      if (score > best) best = score;
+      if (topicMatched && topicBest > 0.2) matched++;
+      if (topicBest > best) best = topicBest;
     }
 
     if (!usedTopics) return null;
@@ -401,7 +453,7 @@
       source: "heuristic",
       model: null,
       usage: null,
-      reason: "本地快速估算（模型结果加载中）：相关度约 " + relevance + "%，可信度约 " + credibility + "%" +
+      reason: "本地初判（不作最终结论）：相关度约 " + relevance + "%，可信度约 " + credibility + "%" +
         (reasons.length ? "；" + reasons.join("；") : "") + "。",
       approximate: true,
       readingMinutes: readingMinutes(charCount, ratio),
@@ -429,7 +481,7 @@
         source: "heuristic",
         model: null,
         usage: null,
-        reason,
+        reason: /^本地初判/.test(reason) ? reason : "本地初判（不作最终结论）：" + reason,
         approximate: true,
         readingMinutes: 1,
         at: Date.now()

@@ -2,7 +2,7 @@
  * 搜索引擎的单一事实源（src/lib/engines.js）。
  *
  * 这层测试守的是「三处定义不许再漂移」：
- *   1. manifest.json 的 content_scripts[1].matches —— 决定 serp.js 会不会被注入
+ *   1. manifest.json 的 optional_host_permissions —— 决定 serp.js 授权后能否被注入
  *   2. heuristics.isSearchResultsPage —— 决定 HUD 会不会让位
  *   3. serp.js 的 ENGINES —— 决定 serp.js 内部认不认这个引擎
  *
@@ -113,16 +113,19 @@ describe("engines / 单一事实源", () => {
     a.equal(new Set(ids).size, ids.length, "引擎 id 重复：" + ids.join(","));
   });
 
-  it("manifest 的结果页 match pattern 与单一事实源完全一致", () => {
+  it("manifest 的结果页 optional_host_permissions 与单一事实源完全一致", () => {
     const m = readManifest();
-    const cs = m.content_scripts[1];
     const expected = boot().win.RS.engines.allMatchPatterns();
-    a.deepEqual(cs.matches, expected, "manifest 的 matches 与 engines.js 不一致 —— 跑 node tools/sync-engines.mjs");
+    a.deepEqual(
+      m.optional_host_permissions,
+      expected,
+      "manifest 的 optional_host_permissions 与 engines.js 不一致 —— 跑 node tools/sync-engines.mjs"
+    );
   });
 
   it("manifest 的每个 match pattern 都是 Chrome 合法形态", () => {
     const m = readManifest();
-    for (const p of m.content_scripts[1].matches) {
+    for (const p of m.optional_host_permissions) {
       a.match(p, /^\*:\/\/[^/]+\/.*/, "match pattern 结构不合法：" + p);
       a.notIncludes(p.slice("://".length + p.split("://")[1].indexOf("/")), "#", "pattern 不能含 #：" + p);
     }
@@ -201,33 +204,33 @@ describe("engines / manifest 覆盖（防空窗回归）", () => {
     "https://www.sogou.com/web?query=x"
   ];
 
-  it("HUD 判定为结果页的 URL，manifest 一定覆盖（无空窗）", () => {
+  it("HUD 判定为结果页的 URL，optional_host_permissions 一定覆盖（无空窗）", () => {
     const m = readManifest();
-    const patterns = m.content_scripts[1].matches;
+    const patterns = m.optional_host_permissions;
     const env = boot();
     const isSerp = env.win.RS.engines.isSearchResultsPage;
     for (const url of CASES) {
       if (!isSerp(url)) continue;
       const covered = patterns.some((p) => matchPatternCovers(p, url));
-      a.ok(covered, "空窗风险：" + url + " 被判定为结果页（浮层会让位），但 manifest 的 match pattern 没覆盖它");
+      a.ok(covered, "空窗风险：" + url + " 被判定为结果页（浮层会让位），但 optional_host_permissions 没覆盖它");
     }
   });
 
-  it("manifest 覆盖的 URL，HUD 一定判定为结果页（无双标注）", () => {
+  it("optional_host_permissions 覆盖的 URL，HUD 一定判定为结果页（无双标注）", () => {
     const m = readManifest();
-    const patterns = m.content_scripts[1].matches;
+    const patterns = m.optional_host_permissions;
     const env = boot();
     const isSerp = env.win.RS.engines.isSearchResultsPage;
     for (const url of CASES) {
       const covered = patterns.some((p) => matchPatternCovers(p, url));
       if (!covered) continue;
-      a.ok(isSerp(url), "双标注风险：" + url + " 被 manifest 注入，但 HUD 不让位");
+      a.ok(isSerp(url), "双标注风险：" + url + " 被授权注入，但 HUD 不让位");
     }
   });
 
-  it("manifest 覆盖的 URL 必须能被 serp.js 认成同一个引擎", () => {
+  it("optional_host_permissions 覆盖的 URL 必须能被 serp.js 认成同一个引擎", () => {
     const m = readManifest();
-    const patterns = m.content_scripts[1].matches;
+    const patterns = m.optional_host_permissions;
     const env = bootSerpEngines();
     const engineFor = env.win.RS.engines.engineForUrl;
     for (const url of CASES) {

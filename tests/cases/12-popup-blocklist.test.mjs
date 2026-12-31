@@ -13,12 +13,17 @@ function popupHtml() {
 }
 
 function bootPopup(opts = {}) {
+  const store = Object.assign({}, opts.store || {});
+  store["rs.settings"] = Object.assign(
+    { consentVersion: 1, apiKey: "apikey_test" },
+    store["rs.settings"] || {}
+  );
   const env = createEnv({
     url: "chrome-extension://readorskip/popup.html",
     html: popupHtml(),
     chromeOpts: {
       tabs: opts.tabs || [{ id: 1, active: true, url: "https://example.com/article" }],
-      store: opts.store || {},
+      store,
       onTabsSendMessage:
         opts.onTabsSendMessage ||
         (() =>

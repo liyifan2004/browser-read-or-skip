@@ -93,13 +93,27 @@ export function loadLibs(env, names, opts = {}) {
   for (const f of files) evalRel(env.win, f);
 }
 
-/** 按 manifest 的 content_scripts[i].js 顺序注入 */
+/**
+ * 按注入清单注入内容脚本。
+ * 0 = HUD（activeTab + scripting 按需注入），1 = SERP（optional_host_permissions 授权后动态注册）。
+ * 清单来自 src/lib/constants.js 的 RS.HUD_SCRIPTS / RS.SERP_SCRIPTS（单一事实源）。
+ */
 export function loadContentScript(env, index) {
   const manifest = readManifest();
-  const entry = manifest.content_scripts[index];
-  if (!entry) throw new Error("manifest.content_scripts[" + index + "] 不存在");
-  for (const rel of entry.js) evalRel(env.win, rel);
-  return entry;
+  if (manifest.content_scripts && manifest.content_scripts[index]) {
+    const entry = manifest.content_scripts[index];
+    for (const rel of entry.js) evalRel(env.win, rel);
+    return entry;
+  }
+  if (!env.win.RS || !env.win.RS.HUD_SCRIPTS) {
+    evalRel(env.win, "src/lib/namespace.js");
+    evalRel(env.win, "src/lib/constants.js");
+  }
+  const list =
+    index === 0 ? env.win.RS.HUD_SCRIPTS : index === 1 ? env.win.RS.SERP_SCRIPTS : null;
+  if (!list) throw new Error("未知的内容脚本序号：" + index);
+  for (const rel of list) evalRel(env.win, rel);
+  return { js: list };
 }
 
 /** 注入 background service worker，并把 importScripts 接到真实文件上 */

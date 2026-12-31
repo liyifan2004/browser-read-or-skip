@@ -1,0 +1,93 @@
+{
+  "variant": "after",
+  "root": "/Users/liyifan/Projects/browser-read-or-skip-br1",
+  "extensionVersion": "1.2.1",
+  "capturedAt": "2026-12-31T19:37:27.263Z",
+  "method": "真实 Google Chrome（Playwright headless）渲染扩展页面 HTML/CSS/JS；chrome.* 使用本地模拟层注入，状态通过 store/hudState 显式给出；未访问网络、未调用真实 API、未使用真实 Key。HUD 通过本地 HTTP 夹具页按注入清单加载内容脚本。",
+  "entries": [
+    {
+      "file": "options_firstrun_top_dark_960.png",
+      "page": "options",
+      "state": "首次打开（空设置）顶部视图",
+      "notes": "显示首次同意面板（默认仅标题与摘要）与隐私说明"
+    },
+    {
+      "file": "options_connection_panel_dark_960.png",
+      "page": "options",
+      "state": "模型连接面板（已同意、已填 Key）",
+      "notes": "文案改为 Key 仅发往 api.typesafe.ai；正文默认不发送；版本号动态 1.2.1 + 原始模型 ID；Key 状态徽标"
+    },
+    {
+      "file": "options_privacy_panel_dark_960.png",
+      "page": "options",
+      "state": "隐私与发送面板",
+      "notes": "默认「仅标题与摘要」；新增「不发送（仅本地初判）」；披露具体发送字段与隐私政策入口"
+    },
+    {
+      "file": "options_data_panel_dark_960.png",
+      "page": "options",
+      "state": "用量与数据面板",
+      "notes": "危险操作独立确认区；清空缓存按钮显示条数"
+    },
+    {
+      "file": "options_reset_confirm_dark_960.png",
+      "page": "options",
+      "state": "点击「恢复默认设置」后的内联确认条",
+      "notes": "列出将清空 API Key/撤回同意/重置偏好；确认前不改数据"
+    },
+    {
+      "file": "options_savebar_clean_dark_960.png",
+      "page": "options",
+      "state": "底部保存条（未修改）",
+      "notes": "默认文案改为「修改后点右下角保存并应用」，无修改时按钮禁用"
+    },
+    {
+      "file": "popup_consent_guide_dark_372.png",
+      "page": "popup",
+      "state": "首次打开（空设置 / 未同意）",
+      "notes": "显示首次同意引导卡；不联系页面、不显示初判"
+    },
+    {
+      "file": "popup_no_key_guide_dark_372.png",
+      "page": "popup",
+      "state": "已同意但未填 API Key",
+      "notes": "显示「先填写 TypeSafe API Key」引导卡与主按钮"
+    },
+    {
+      "file": "popup_heuristic_pending_dark_372.png",
+      "page": "popup",
+      "state": "本地初判，模型评估中",
+      "notes": "中性 16px「本地初判」+ 不作最终结论标签 + 模型评估中状态条"
+    },
+    {
+      "file": "popup_final_result_dark_372.png",
+      "page": "popup",
+      "state": "最终模型结论（verdict=read）",
+      "notes": "20px 彩色判定词仍为唯一第一视觉；after 保留原始模型 ID"
+    },
+    {
+      "file": "hud_heuristic_pending_dark_1200.png",
+      "page": "hud",
+      "state": "文章页本地初判，模型请求挂起（不返回）",
+      "notes": "中性「本地初判」+ 不作最终结论 + 模型评估中；中文主题匹配后相关度显著上升"
+    },
+    {
+      "file": "hud_no_key_guide_dark_1200.png",
+      "page": "hud",
+      "state": "后台返回 NO_KEY（未配置 API Key）",
+      "notes": "错误态替换为引导卡：尚未配置 Key + 打开设置主按钮 + 隐私政策链接，不把初判当结论"
+    },
+    {
+      "file": "hud_local_only_dark_1200.png",
+      "page": "hud",
+      "state": "隐私模式=不发送（仅本地初判）",
+      "notes": "仅本地模式：显示本地初判与「仅本地模式」标签，不发送任何模型请求"
+    },
+    {
+      "file": "hud_consent_guide_dark_1200.png",
+      "page": "hud",
+      "state": "未同意数据发送时触发浮层",
+      "notes": "显示首次同意引导卡与打开设置主按钮；不抽取内容、不发请求"
+    }
+  ]
+}

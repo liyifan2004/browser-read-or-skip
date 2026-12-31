@@ -7,5 +7,15 @@
   const RS = (globalThis.RS = globalThis.RS || {});
   if (RS.__ready) return;
   RS.__ready = true;
-  RS.version = "1.0.0";
+  // 版本号唯一来源是 manifest.json；手工写死的版本号一定会与发布版本漂移。
+  let version = "";
+  try {
+    if (typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.getManifest === "function") {
+      const manifest = chrome.runtime.getManifest();
+      if (manifest && manifest.version) version = String(manifest.version);
+    }
+  } catch (e) {
+    /* chrome.runtime 不可用时退回占位值，不影响其它模块加载 */
+  }
+  RS.version = version || "0.0.0";
 })();

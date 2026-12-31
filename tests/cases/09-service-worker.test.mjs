@@ -41,11 +41,16 @@ function serpJev(choice = "read") {
 }
 
 function bootSw(opts = {}) {
+  const store = Object.assign({}, opts.store || {});
+  store["rs.settings"] = Object.assign({ consentVersion: 1 }, store["rs.settings"] || {});
   const env = createEnv({
     url: "https://example.com/background",
     chromeOpts: {
-      store: opts.store || {},
-      tabs: opts.tabs || [{ id: 7, active: true, url: "https://example.com/a" }]
+      store,
+      tabs: opts.tabs || [{ id: 7, active: true, url: "https://example.com/a" }],
+      permissionsGranted: opts.permissionsGranted,
+      permissionRequestResult: opts.permissionRequestResult,
+      onTabsSendMessage: opts.onTabsSendMessage
     },
     fetch: opts.fetchImpl || (() => Promise.resolve(jsonResponse(pageJev())))
   });
@@ -197,7 +202,7 @@ describe("sw / 网页评估路由", () => {
   it("内容脚本没带 state 时后台能自己拼一个最低限度的 state", async () => {
     let body = null;
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k", excerptChars: 50 } },
+      store: { "rs.settings": { apiKey: "k", excerptChars: 50, privacyMode: "full" } },
       fetchImpl: (_url, init) => {
         body = JSON.parse(init.body);
         return Promise.resolve(jsonResponse(pageJev()));
@@ -278,7 +283,7 @@ describe("sw / 搜索结果批量评估", () => {
 
   it("逐条返回结果，并写成 partial 缓存", async () => {
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k" } },
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
       fetchImpl: () => Promise.resolve(jsonResponse(serpJev("read")))
     });
     const res = await send(env, {
@@ -298,7 +303,7 @@ describe("sw / 搜索结果批量评估", () => {
   it("命中缓存时不重复计入调用次数与 token", async () => {
     let calls = 0;
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k" } },
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
       fetchImpl: () => {
         calls++;
         return Promise.resolve(jsonResponse(serpJev("skim")));
@@ -320,7 +325,7 @@ describe("sw / 搜索结果批量评估", () => {
   it("遵守 serpMaxResults 上限", async () => {
     let calls = 0;
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k", serpMaxResults: 2 } },
+      store: { "rs.settings": { apiKey: "k", serpMaxResults: 2, annotateSerp: true } },
       fetchImpl: () => {
         calls++;
         return Promise.resolve(jsonResponse(serpJev()));
@@ -335,7 +340,7 @@ describe("sw / 搜索结果批量评估", () => {
     let inFlight = 0;
     let peak = 0;
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k", serpMaxResults: 20 } },
+      store: { "rs.settings": { apiKey: "k", serpMaxResults: 20, annotateSerp: true } },
       fetchImpl: () => {
         inFlight++;
         peak = Math.max(peak, inFlight);
@@ -361,7 +366,7 @@ describe("sw / 搜索结果批量评估", () => {
   it("个别条目失败不影响其余结果", async () => {
     let n = 0;
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k" } },
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
       fetchImpl: () => {
         n++;
         return n === 2 ? Promise.resolve(jsonResponse({}, 422)) : Promise.resolve(jsonResponse(serpJev()));
@@ -376,7 +381,7 @@ describe("sw / 搜索结果批量评估", () => {
 
   it("全部失败时 ok 为 false，且错误只有一个", async () => {
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k" } },
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
       fetchImpl: () => Promise.resolve(jsonResponse({}, 401))
     });
     const res = await send(env, { type: env.win.RS.MSG.EVALUATE_SERP, payload: { engine: "google", items } });
@@ -392,7 +397,7 @@ describe("sw / 搜索结果批量评估", () => {
   });
 
   it("空列表安全返回空结果", async () => {
-    const env = bootSw({ store: { "rs.settings": { apiKey: "k" } } });
+    const env = bootSw({ store: { "rs.settings": { apiKey: "k", annotateSerp: true } } });
     const res = await send(env, { type: env.win.RS.MSG.EVALUATE_SERP, payload: { engine: "google", items: [] } });
     a.equal(res.ok, true);
     a.deepEqual(res.results, {});
@@ -400,7 +405,7 @@ describe("sw / 搜索结果批量评估", () => {
 
   it("搜索结果预判不会盖掉页面完整评估", async () => {
     const env = bootSw({
-      store: { "rs.settings": { apiKey: "k" } },
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
       fetchImpl: () => Promise.resolve(jsonResponse(pageJev()))
     });
     await send(env, { type: env.win.RS.MSG.EVALUATE, payload: payload("https://a.com/1") });
@@ -414,13 +419,14 @@ describe("sw / 搜索结果批量评估", () => {
 });
 
 describe("sw / 安装与快捷键", () => {
-  it("安装时把配置文件里的 Key 灌进设置", async () => {
+  it("安装时把配置文件里的 Key 灌进设置，并打开设置页引导首次同意", async () => {
     const env = bootSw({ config: { apiKey: "apikey_seed", model: "jev-1.13.0" } });
     emit(env.chrome.__listeners.installed, { reason: "install" });
     await sleep(30);
     const s = await env.win.RS.storage.getSettings();
     a.equal(s.apiKey, "apikey_seed");
     a.equal(env.chrome.__log.badgeText.length, 1, "安装后应清空徽章");
+    a.equal(env.chrome.__log.openOptions, 1, "首次安装应打开设置页完成同意");
   });
 
   it("已有 Key 时安装流程不覆盖用户的设置", async () => {
@@ -434,12 +440,41 @@ describe("sw / 安装与快捷键", () => {
   });
 
   it("快捷键 toggle-panel 转发给当前标签页的内容脚本", async () => {
-    const env = bootSw();
+    const env = bootSw({ onTabsSendMessage: () => Promise.resolve({ ok: true, expanded: true }) });
     emit(env.chrome.__listeners.command, "toggle-panel");
     await sleep(30);
     a.equal(env.chrome.__log.tabsSendMessage.length, 1);
     a.deepEqual(env.chrome.__log.tabsSendMessage[0].msg, { type: "RS_TOGGLE_PANEL" });
     a.equal(env.chrome.__log.tabsSendMessage[0].tabId, 7);
+  });
+
+  it("快捷键在 HUD 尚未注入时：按需注入脚本，等挂载后按需展开", async () => {
+    let toggleCalls = 0;
+    const env = bootSw({
+      onTabsSendMessage: (_tabId, msg) => {
+        if (msg.type === "RS_TOGGLE_PANEL") {
+          toggleCalls++;
+          if (toggleCalls === 1) return Promise.reject(new Error("Could not establish connection"));
+          return Promise.resolve({ ok: true, expanded: false });
+        }
+        return Promise.resolve({ ok: true, mounted: true, expanded: false });
+      }
+    });
+    emit(env.chrome.__listeners.command, "toggle-panel");
+    await sleep(120);
+    a.equal(env.chrome.__log.scriptingExecuted.length, 1, "应通过 scripting.executeScript 注入 HUD");
+    a.deepEqual(
+      env.chrome.__log.scriptingExecuted[0].files,
+      env.win.RS.HUD_SCRIPTS,
+      "注入清单应来自 RS.HUD_SCRIPTS"
+    );
+    const toggleMsgs = env.chrome.__log.tabsSendMessage.filter((x) => x.msg.type === "RS_TOGGLE_PANEL");
+    a.equal(toggleMsgs.length, 2, "挂载后未展开时再发一次切换消息");
+    a.equal(
+      env.chrome.__log.tabsSendMessage.some((x) => x.msg.type === "RS_GET_HUD_STATE"),
+      true,
+      "应轮询 HUD 状态确认挂载"
+    );
   });
 
   it("其他命令不转发", async () => {
@@ -454,5 +489,109 @@ describe("sw / 安装与快捷键", () => {
     emit(env.chrome.__listeners.command, "toggle-panel");
     await sleep(20);
     a.equal(env.chrome.__log.tabsSendMessage.length, 0);
+  });
+});
+
+describe("sw / 合规门禁与可选权限", () => {
+  it("未同意数据发送时拒绝评估，且不发任何网络请求", async () => {
+    let calls = 0;
+    const env = bootSw({
+      store: { "rs.settings": { apiKey: "k", consentVersion: 0 } },
+      fetchImpl: () => {
+        calls++;
+        return Promise.resolve(jsonResponse(pageJev()));
+      }
+    });
+    const res = await send(env, { type: env.win.RS.MSG.EVALUATE, payload: payload() });
+    a.equal(res.ok, false);
+    a.equal(res.error.code, "NO_CONSENT");
+    a.equal(calls, 0, "未同意不得发请求");
+  });
+
+  it("仅本地模式（privacyMode=none）拒绝评估，不读也不发", async () => {
+    let calls = 0;
+    const env = bootSw({
+      store: { "rs.settings": { apiKey: "k", privacyMode: "none" } },
+      fetchImpl: () => {
+        calls++;
+        return Promise.resolve(jsonResponse(pageJev()));
+      }
+    });
+    const res = await send(env, { type: env.win.RS.MSG.EVALUATE, payload: payload() });
+    a.equal(res.ok, false);
+    a.equal(res.error.code, "PRIVACY_LOCAL");
+    a.equal(calls, 0);
+  });
+
+  it("搜索结果批量评估同样受同意与仅本地模式门禁约束", async () => {
+    let calls = 0;
+    const items = [{ url: "https://a.com/1", title: "标题", snippet: "摘要" }];
+    const noConsent = bootSw({
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true, consentVersion: 0 } },
+      fetchImpl: () => {
+        calls++;
+        return Promise.resolve(jsonResponse(serpJev()));
+      }
+    });
+    const r1 = await send(noConsent, { type: noConsent.win.RS.MSG.EVALUATE_SERP, payload: { items } });
+    a.equal(r1.error.code, "NO_CONSENT");
+    const localOnly = bootSw({
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true, privacyMode: "none" } },
+      fetchImpl: () => {
+        calls++;
+        return Promise.resolve(jsonResponse(serpJev()));
+      }
+    });
+    const r2 = await send(localOnly, { type: localOnly.win.RS.MSG.EVALUATE_SERP, payload: { items } });
+    a.equal(r2.error.code, "PRIVACY_LOCAL");
+    a.equal(calls, 0);
+  });
+
+  it("有可选权限且开启标注时：启动同步会动态注册结果页脚本", async () => {
+    const env = bootSw({
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
+      permissionsGranted: true
+    });
+    emit(env.chrome.__listeners.startup, {});
+    await sleep(40);
+    a.equal(env.chrome.__log.registeredScripts.length, 1);
+    const def = env.chrome.__log.registeredScripts[0];
+    a.equal(def.id, "rs-serp");
+    a.deepEqual(def.matches, env.win.RS.engines.allMatchPatterns());
+    a.deepEqual(def.js, env.win.RS.SERP_SCRIPTS);
+    a.equal(def.runAt, "document_idle");
+    a.equal(def.persistAcrossSessions, true);
+  });
+
+  it("关闭标注或权限缺失时注销动态脚本；旧版遗留开启且无权限时自动关掉落盘", async () => {
+    const env = bootSw({
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
+      permissionsGranted: false
+    });
+    emit(env.chrome.__listeners.startup, {});
+    await sleep(50);
+    a.equal(env.chrome.__log.registeredScripts.length, 0, "无权限不得注册");
+    a.equal((await env.win.RS.storage.getSettings()).annotateSerp, false, "无权限时应如实关闭标注");
+
+    const granted = bootSw({
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
+      permissionsGranted: true
+    });
+    emit(granted.chrome.__listeners.startup, {});
+    await sleep(40);
+    a.equal(granted.chrome.__log.registeredScripts.length, 1);
+    await granted.win.RS.storage.saveSettings({ annotateSerp: false });
+    await sleep(40);
+    a.equal(granted.chrome.__log.registeredScripts.length, 0, "关闭标注后应注销脚本");
+  });
+
+  it("SYNC_SCRIPTS 消息可主动触发同步并应答", async () => {
+    const env = bootSw({
+      store: { "rs.settings": { apiKey: "k", annotateSerp: true } },
+      permissionsGranted: true
+    });
+    const res = await send(env, { type: env.win.RS.MSG.SYNC_SCRIPTS });
+    a.equal(res.ok, true);
+    a.equal(env.chrome.__log.registeredScripts.length, 1);
   });
 });
