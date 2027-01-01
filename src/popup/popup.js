@@ -171,7 +171,7 @@
       // 不再固定 900ms 后强制关弹窗：弹窗会被浏览器随时关掉，
       // 结果主载体是页面浮层；这里尽量等待并刷新结论，等不到就提示用户去浮层看。
       try {
-        await chrome.tabs.sendMessage(tabId, { type: "RS_FORCE_REFRESH" });
+        await chrome.tabs.sendMessage(tabId, { type: RS.MSG.FORCE_REFRESH });
       } catch (e) {}
       await refreshUntilDone(btn, 0);
     });
@@ -247,7 +247,7 @@
 
   async function fetchHudState(id) {
     try {
-      return await chrome.tabs.sendMessage(id, { type: "RS_GET_HUD_STATE" });
+      return await chrome.tabs.sendMessage(id, { type: RS.MSG.GET_HUD_STATE });
     } catch (e) {
       return null;
     }
@@ -439,7 +439,7 @@
     const src = RS.SOURCE_LABEL[r.source] || r.source;
     if (src && !heuristic) meta.push(src);
     if (r.model) meta.push(String(r.model));
-    if (r.elapsedMs) meta.push("耗时 " + r.elapsedMs + "ms");
+    if (r.elapsedMs != null) meta.push("耗时 " + r.elapsedMs + "ms");
     if (page && page.charCount) meta.push(page.charCount.toLocaleString("zh-CN") + " 字");
     if (page && page.domain) meta.push(page.domain);
     $("metaline").hidden = false;

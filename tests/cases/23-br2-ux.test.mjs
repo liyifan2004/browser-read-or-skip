@@ -258,6 +258,25 @@ describe("BR-2 / 设置页危险操作与可访问名称", () => {
   });
 });
 
+describe("BR-2 / 缓存字段与来源词表", () => {
+  it("缓存白名单保留 elapsedMs 与 approximate，来源词表统一为 模型 / 缓存 / 本地初判 / 预判", async () => {
+    const env = createEnv({});
+    env.win.eval(readFile("src/lib/namespace.js"));
+    env.win.eval(readFile("src/lib/constants.js"));
+    env.win.eval(readFile("src/lib/storage.js"));
+    env.win.eval(readFile("src/lib/heuristics.js"));
+    const storage = readFile("src/lib/storage.js");
+    a.includes(storage, 'elapsedMs: "num"');
+    a.includes(storage, 'approximate: "bool"');
+    a.deepEqual(env.win.RS.SOURCE_LABEL, {
+      jev: "模型",
+      cache: "缓存",
+      heuristic: "本地初判",
+      partial: "预判"
+    });
+  });
+});
+
 describe("BR-2 / 搜索结果页失败态", () => {
   const GOOGLE_HTML = `<!doctype html><html><body><div id="search">
     <div class="MjjYud"><a href="https://developer.chrome.com/docs/extensions"><h3>扩展开发官方文档：Service Worker 生命周期</h3></a>

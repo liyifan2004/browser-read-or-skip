@@ -1,5 +1,5 @@
 {
-  "startedAt": "2027-01-01T01:32:11.523Z",
+  "startedAt": "2027-01-01T01:34:45.763Z",
   "assertions": {},
   "scenarios": {
     "expandCollapse": {
@@ -46,10 +46,10 @@
         },
         "pillDisplay": "flex",
         "pillRect": {
-          "x": 1042.4677734375,
-          "y": 745.4765014648438,
-          "w": 138.220703125,
-          "h": 39.2550048828125
+          "x": 1042.0704345703125,
+          "y": 744.42333984375,
+          "w": 139.015380859375,
+          "h": 39.480712890625
         },
         "activeAct": null,
         "activeClass": "pill",
@@ -120,6 +120,6 @@
       "new_placeholders": 0
     }
   },
-  "finishedAt": "2027-01-01T01:32:14.899Z",
+  "finishedAt": "2027-01-01T01:34:49.137Z",
   "passed": true
 }

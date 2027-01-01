@@ -120,7 +120,7 @@
 
   /* ---------- 数据来源 ---------- */
   RS.SOURCE_LABEL = {
-    jev: "模型评估",
+    jev: "模型",
     cache: "缓存",
     heuristic: "本地初判",
     partial: "预判"

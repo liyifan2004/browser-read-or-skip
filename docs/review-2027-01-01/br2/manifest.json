@@ -2,7 +2,7 @@
   "task": "BR-2 体验波次 2",
   "root": "/Users/liyifan/Projects/browser-read-or-skip",
   "extensionVersion": "1.2.2",
-  "capturedAt": "2027-01-01T01:31:34.087Z",
+  "capturedAt": "2027-01-01T01:34:45.044Z",
   "method": "真实 Google Chrome 159（Playwright headless）渲染扩展页面 HTML/CSS/JS；chrome.* 使用本地模拟层注入，状态通过 store/hudState/runtimeResponse 显式给出；未访问网络、未调用真实 API、未使用真实 Key。HUD 通过本地 HTTP 夹具页按 RS.HUD_SCRIPTS 清单加载内容脚本；SERP 用 route.fulfill 提供本地 Google 结果 DOM 夹具。",
   "entries": [
     {

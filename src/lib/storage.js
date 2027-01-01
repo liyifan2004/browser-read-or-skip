@@ -188,6 +188,8 @@
     confidence: "num",
     redundancy: "num",
     at: "num",
+    elapsedMs: "num",
+    approximate: "bool",
     readingMinutes: "int",
     lowConfidence: "bool",
     partial: "bool",
