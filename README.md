@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4.svg?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/concepts/manifest-v3)
-[![Tests](https://img.shields.io/badge/tests-386%20cases-brightgreen?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-397%20cases-brightgreen?style=flat-square)](tests/)
 
 浏览器扩展（Chrome / Edge，Manifest V3）。点击扩展图标或按 `Alt+Shift+R` 后，判断当前页面**值得认真读 / 快速扫 / 可以跳过**，并给出相关度、新信息程度、阅读价值、信息可信度。在搜索结果页上直接给每条结果打等级（需用户授权并开启）。
 
@@ -42,7 +42,7 @@
 
 叠加警告：内容与你已掌握的高度重复时显示「⚠️ 可能没有太多新信息」；标题与内容不符或属于商业页 / 登录墙时单独提示；模型置信度偏低时也会明说。
 
-卡片可拖动、可收起成角标、可关闭本次显示。`Alt + Shift + R` 或 `Esc` 控制。
+卡片与角标都可拖动、可收起成角标、可关闭本次显示。`Alt + Shift + R` 或 `Esc` 控制。
 
 ![页面判定浮层：相关度 / 新信息 / 可信度 / 时效性与综合判定](assets/hud.png)
 
@@ -160,7 +160,7 @@ tools/
 tests/
   run.mjs                  零依赖测试运行器
   harness/                 jsdom 环境 + chrome API 模拟 + 断言库
-  cases/                   22 个套件 / 386 个用例
+  cases/                   23 个套件 / 397 个用例
 docs/
   br1-compliance/          BR-1 合规证据（Dashboard 清单、权限迁移记录、前后截图）
   FEATURE_LEDGER.md        功能账簿（每项功能的实现/验证/影响面索引）
@@ -173,7 +173,7 @@ docs/
 
 ```bash
 npm install                  # 只装一个开发依赖 jsdom；扩展本身零依赖、无构建步骤
-npm test                     # 全部 386 个用例，约 16 秒
+npm test                     # 全部 397 个用例，约 16 秒
 npm test -- heuristics       # 只跑名字里带 heuristics 的套件
 npm test -- 并发              # 也可以按中文用例名过滤
 ```
