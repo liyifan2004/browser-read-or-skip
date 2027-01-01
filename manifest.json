@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Read or Skip — 值得读吗",
   "short_name": "Read or Skip",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "主动触发判断当前网页是否值得读：值得认真读 / 快速扫 / 可以跳过，并标注相关度、新信息、阅读价值与可信度。由 TypeSafe Jev 驱动。",
   "minimum_chrome_version": "116",
 
