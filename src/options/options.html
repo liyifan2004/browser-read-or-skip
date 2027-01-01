@@ -88,7 +88,7 @@
           <button id="toggleKey" class="ghost" type="button" aria-pressed="false">显示</button>
         </div>
         <div class="hint">
-          获取方式：登录 <a href="https://console.typesafe.ai" target="_blank" rel="noreferrer">console.typesafe.ai</a> → 左侧 <b>API Keys</b> → <b>Create key</b> → 复制形如
+          获取方式：登录 <a href="https://console.typesafe.ai" target="_blank" rel="noreferrer">console.typesafe.ai</a>，打开左侧 <b>API Keys</b>，选择 <b>Create key</b>，复制形如
           <code>apikey_...</code> 的字符串，粘贴到上面。Jev 目前为早期访问（需先申请候补名单）。
         </div>
       </div>
@@ -100,7 +100,7 @@
           <button id="testBtn" class="ghost" type="button">测试连接</button>
         </div>
         <div class="hint">常用值：<code>jev-latest</code>（推荐）、<code>jev-preview</code>，或固定版本号如 <code>jev-1.13.0</code>。</div>
-        <div id="testResult" class="testresult" hidden></div>
+        <div id="testResult" class="testresult" role="status" aria-live="polite" hidden></div>
       </div>
     </section>
 
@@ -162,10 +162,15 @@
       <div class="field inline">
         <label for="autoCollapse">自动收起延迟</label>
         <div class="inputline small">
-          <input id="autoCollapse" type="number" min="0" max="60000" step="500" />
-          <span class="unit">毫秒（0 = 不自动收起）</span>
+          <select id="autoCollapse">
+            <option value="5000">5 秒后收起</option>
+            <option value="9000">9 秒后收起（默认）</option>
+            <option value="30000">30 秒后收起</option>
+            <option value="0">不自动收起</option>
+          </select>
         </div>
       </div>
+      <div class="hint">鼠标悬停或键盘焦点在卡片上时不会自动收起。</div>
     </section>
 
     <!-- 搜索结果 -->
@@ -230,31 +235,39 @@
     <section class="panel">
       <div class="phead"><h2>用量与数据</h2></div>
       <div class="statgrid" id="statgrid"></div>
-      <div class="dangerzone">
-        <div class="btnrow">
-          <button id="clearCache" class="ghost danger" type="button">清空缓存</button>
-          <button id="resetSettings" class="ghost danger" type="button">恢复默认设置</button>
-        </div>
-        <div class="confirmbar" id="clearCacheConfirm" hidden>
-          <span id="clearCacheConfirmText">将清空全部本地缓存（无法恢复）。</span>
-          <button id="clearCacheConfirmBtn" class="ghost danger" type="button">确认清空</button>
-          <button id="clearCacheCancel" class="ghost" type="button">取消</button>
-        </div>
-        <div class="confirmbar" id="resetConfirm" hidden>
-          <span>将恢复默认设置：清空 API Key、撤回首次同意并重置全部偏好（本地缓存不会自动清空）。</span>
-          <button id="resetConfirmBtn" class="ghost danger" type="button">确认恢复默认</button>
-          <button id="resetCancel" class="ghost" type="button">取消</button>
-        </div>
-      </div>
       <div class="hint">
         API 计费：Jev 按输入 token 计费（约 $0.042 / 百万 token），输出免费。本扩展单页约消耗 300–2000 输入 token，
         折算约 ¥0.0001 量级，正常使用几乎无成本。
       </div>
     </section>
+
+    <!-- 危险操作独立成区：与上一组 ≥32px 间距 + 分割线 -->
+    <section class="panel danger-panel" id="dangerPanel">
+      <div class="phead">
+        <h2>危险操作</h2>
+        <p>以下操作会立即改变本地数据，执行前需要再确认一次。</p>
+      </div>
+      <div class="dangerzone">
+        <div class="btnrow">
+          <button id="clearCache" class="ghost danger" type="button">清空缓存</button>
+          <button id="resetSettings" class="ghost danger" type="button">恢复默认设置（会清空 API Key）</button>
+        </div>
+        <div class="confirmbar" id="clearCacheConfirm" hidden role="alert">
+          <span id="clearCacheConfirmText">将清空全部本地缓存（无法恢复）。</span>
+          <button id="clearCacheConfirmBtn" class="ghost danger" type="button">确认清空</button>
+          <button id="clearCacheCancel" class="ghost" type="button">取消</button>
+        </div>
+        <div class="confirmbar" id="resetConfirm" hidden role="alert">
+          <span>将恢复默认设置：清空 API Key、撤回首次同意并重置全部偏好（本地缓存不会自动清空）。</span>
+          <button id="resetConfirmBtn" class="ghost danger" type="button">确认恢复默认</button>
+          <button id="resetCancel" class="ghost" type="button">取消</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div class="savebar">
-    <span id="saveHint" class="savehint">修改后点右下角「保存并应用」</span>
+    <span id="saveHint" class="savehint" role="status" aria-live="polite">修改后点右下角「保存并应用」</span>
     <button id="save" class="primary" disabled>保存并应用</button>
   </div>
 

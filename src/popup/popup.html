@@ -17,6 +17,7 @@
       </span>
       <span class="name">Read or Skip</span>
     </div>
+    <span class="shortcuthint" id="shortcutHint"></span>
     <button id="gear" class="iconbtn" title="设置" aria-label="打开设置">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/>
@@ -27,11 +28,11 @@
 
   <main id="main">
     <section class="card" id="card">
-      <div class="loading" id="loading"><span class="spin"></span>正在读取当前页面…</div>
+      <div class="loading" id="loading" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span>正在读取当前页面…</div>
       <div class="verdictwrap" id="verdictwrap" hidden>
         <div class="vtext">
           <div class="vhead">
-            <div class="vlabel" id="vlabel">—</div>
+            <div class="vlabel" id="vlabel"></div>
             <span class="layer" id="layer" hidden></span>
           </div>
           <div class="vreason" id="vreason"></div>
@@ -51,7 +52,7 @@
       <a id="guidePolicy" class="gpolicy" href="#" target="_blank" rel="noreferrer">查看隐私政策</a>
     </section>
 
-    <section class="unsupported" id="unsupported" hidden>
+    <section class="unsupported" id="unsupported" hidden role="status" aria-live="polite">
       <div class="uicon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="9"/>
@@ -60,6 +61,7 @@
       </div>
       <div class="utitle" id="utitle">页面还没就绪</div>
       <div class="udesc" id="udesc"></div>
+      <button id="unsupportedAction" class="btn" hidden></button>
     </section>
 
     <section class="toggles" id="toggles">
@@ -90,6 +92,7 @@
   <footer class="bottom" id="footer">
     <button id="reeval" class="btn primary">重新评估</button>
   </footer>
+  <span id="liveStatus" class="sronly" role="status" aria-live="polite" aria-atomic="true"></span>
 
   <script src="../lib/namespace.js"></script>
   <script src="../lib/constants.js"></script>

@@ -120,10 +120,10 @@
 
   /* ---------- 数据来源 ---------- */
   RS.SOURCE_LABEL = {
-    jev: "模型评估",
-    cache: "缓存结果",
+    jev: "模型",
+    cache: "缓存",
     heuristic: "本地初判",
-    partial: "搜索结果预判"
+    partial: "预判"
   };
 
   /* ---------- 默认设置 ---------- */
@@ -215,10 +215,12 @@
     EVALUATE: "RS_EVALUATE",
     EVALUATE_SERP: "RS_EVALUATE_SERP",
     REQUEST_STATE: "RS_REQUEST_STATE",
-    RESULT_UPDATE: "RS_RESULT_UPDATE",
-    GET_SETTINGS: "RS_GET_SETTINGS",
     OPEN_OPTIONS: "RS_OPEN_OPTIONS",
-    SYNC_SCRIPTS: "RS_SYNC_SCRIPTS"
+    SYNC_SCRIPTS: "RS_SYNC_SCRIPTS",
+    GET_HUD_STATE: "RS_GET_HUD_STATE",
+    FORCE_REFRESH: "RS_FORCE_REFRESH",
+    TOGGLE_PANEL: "RS_TOGGLE_PANEL",
+    CLEAR_BADGE: "RS_CLEAR_BADGE"
   };
 
   /* ---------- 存储键 ---------- */

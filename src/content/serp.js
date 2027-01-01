@@ -134,6 +134,9 @@
 .${CHIP_CLASS}.${THEME_DARK}[data-v="skim"]    { color: ${RS.SERP_THEME.dark.skim.fg};    background: ${RS.SERP_THEME.dark.skim.bg}; }
 .${CHIP_CLASS}.${THEME_DARK}[data-v="skip"]    { color: ${RS.SERP_THEME.dark.skip.fg};    background: ${RS.SERP_THEME.dark.skip.bg}; }
 .${CHIP_CLASS}.${THEME_DARK}[data-v="pending"] { color: ${RS.SERP_THEME.dark.pending.fg}; background: ${RS.SERP_THEME.dark.pending.bg}; }
+.${CHIP_CLASS}[data-state="error"] { border-style: dashed; border-color: currentColor; }
+.${CHIP_CLASS}:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.${CHIP_CLASS}:hover { box-shadow: inset 0 0 0 1px currentColor; }
 `;
 
   /* 汇总条样式：留在 light DOM，随页面级 <style id="rs-serp-style"> 注入。
@@ -151,6 +154,14 @@
 #rs-serp-summary.${THEME_DARK} .rs-brand { color: ${RS.SERP_THEME.summary.dark.brand}; }
 #rs-serp-summary .rs-sep { opacity: .35; }
 #rs-serp-summary .rs-dim { opacity: .65; }
+#rs-serp-summary .rs-retry {
+  font: 600 12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  padding: 2px 10px; border-radius: 4px; cursor: pointer;
+  border: 1px solid currentColor; background: transparent; color: inherit;
+}
+#rs-serp-summary .rs-retry:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#rs-serp-summary.${THEME_LIGHT} .rs-error { color: ${RS.SERP_THEME.summary.light.fg}; }
+#rs-serp-summary.${THEME_DARK} .rs-error { color: ${RS.SERP_THEME.summary.dark.fg}; }
 /* 徽章宿主留在标题行内、不生成盒子。双类提高特异性，压过 a > span 这类元素
    选择器：页面规则就算命中宿主，也没有盒子可变换（display:contents），
    兜底否定四个变换属性。这类规则操作 light DOM 里的宿主本身，只能放这里。 */
@@ -369,6 +380,9 @@
       chip.dataset.v = "pending";
       chip.dataset.marker = themeFor("pending").marker;
       chip.textContent = "…";
+      chip.setAttribute("role", "note");
+      chip.setAttribute("tabindex", "0");
+      chip.setAttribute("aria-label", "Read or Skip：正在评估");
       shadow.append(style, chip);
       // 嵌入流：标题元素内部、第一个子节点——徽章紧跟标题文字同一行渲染
       target.insertBefore(host, target.firstChild);
@@ -532,7 +546,7 @@
     const v = RS.VERDICT[result.verdict] || RS.VERDICT.unknown;
     const known = ["read", "skim", "skip", "pending"].indexOf(result.verdict) !== -1;
     const theme = themeFor(known ? result.verdict : "pending");
-    const cred = typeof result.credibility === "number" ? " · " + result.credibility + "%" : "";
+    const cred = typeof result.credibility === "number" ? " · 可信度 " + result.credibility + "%" : "";
     chip.textContent = v.label + cred;
     chip.dataset.v = known ? result.verdict : "pending";
     chip.dataset.marker = theme.marker;
@@ -540,10 +554,24 @@
     tip.push(v.label);
     if (typeof result.relevance === "number") tip.push("与查询意图相关度 " + result.relevance + "%");
     if (typeof result.credibility === "number") tip.push("信息可信度 " + result.credibility + "%");
-    if (result.warning === "intent") tip.push("⚠️ 可能名不副实 / 商业页");
+    if (result.warning === "intent") tip.push("可能名不副实 / 商业页");
     chip.title = tip.join("\n");
+    chip.setAttribute("aria-label", "Read or Skip：" + tip.join("，"));
     if (host) host.title = withAuditNote(host, tip.join("\n"));
     chip.dataset.state = "done";
+    chip.dataset.error = "";
+  }
+
+  function paintPending(handle) {
+    const chip = handle && handle.chip ? handle.chip : handle;
+    if (!chip) return;
+    const theme = themeFor("pending");
+    chip.textContent = "…";
+    chip.dataset.v = "pending";
+    chip.dataset.marker = theme.marker;
+    chip.dataset.state = "pending";
+    chip.title = "正在评估";
+    chip.setAttribute("aria-label", "Read or Skip：正在评估");
   }
 
   async function evaluate(items) {
@@ -566,18 +594,22 @@
 
     for (const item of items) {
       const r = results[item.url] || results[item.rawHref];
-      if (!r) continue;
-      item.result = r;
-      for (const handle of S.chips.get(item.url) || []) paintChip(handle, r);
-    }
-    if (!resp.ok && resp.error && !Object.keys(results).length) {
-      for (const item of items) {
+      if (r) {
+        item.result = r;
+        item.error = false;
+        for (const handle of S.chips.get(item.url) || []) paintChip(handle, r);
+        continue;
+      }
+      if (!resp.ok && resp.error) {
+        item.error = true;
+        const msg = resp.error.message || "";
         for (const handle of S.chips.get(item.url) || []) {
           const chip = handle.chip || handle;
           const host = handle.host || null;
           chip.textContent = "未评估";
-          chip.title = resp.error.message || "";
-          if (host) host.title = withAuditNote(host, resp.error.message || "");
+          chip.title = msg;
+          chip.setAttribute("aria-label", "Read or Skip：未评估，" + msg);
+          if (host) host.title = withAuditNote(host, msg);
           chip.dataset.state = "error";
         }
       }
@@ -585,15 +617,29 @@
     renderSummary();
   }
 
+  function retryFailed() {
+    const failed = [];
+    S.items.forEach((item) => {
+      if (!item.error) return;
+      item.error = false;
+      failed.push(item);
+      for (const handle of S.chips.get(item.url) || []) paintPending(handle);
+    });
+    if (!failed.length) return;
+    renderSummary();
+    void evaluate(failed);
+  }
+
   function renderSummary() {
-    const stats = { read: 0, skim: 0, skip: 0, pending: 0 };
+    const stats = { read: 0, skim: 0, skip: 0, pending: 0, error: 0 };
     S.items.forEach((item) => {
       const r = item.result;
-      if (!r) stats.pending++;
+      if (item.error) stats.error++;
+      else if (!r) stats.pending++;
       else if (stats[r.verdict] != null) stats[r.verdict]++;
     });
 
-    const total = stats.read + stats.skim + stats.skip + stats.pending;
+    const total = stats.read + stats.skim + stats.skip + stats.pending + stats.error;
     if (!total) return;
 
     let bar = S.summaryEl;
@@ -613,6 +659,12 @@
       '<span class="rs-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + color +
       ';margin-right:5px;vertical-align:middle"></span>';
 
+    bar.setAttribute(
+      "aria-label",
+      "Read or Skip 标注汇总：值得认真读 " + stats.read + " 条，快速扫 " + stats.skim + " 条，可以跳过 " +
+        stats.skip + " 条" + (stats.pending ? "，评估中 " + stats.pending + " 条" : "") +
+        (stats.error ? "，评估失败 " + stats.error + " 条" : "") + "，共 " + total + " 条结果"
+    );
     bar.innerHTML =
       '<span class="rs-brand" style="display:inline-flex;align-items:center;font-weight:700">Read or Skip</span>' +
       '<span class="rs-sep">|</span>' +
@@ -620,7 +672,13 @@
       '<span>' + dot(RS.VERDICT.skim.color) + "可扫 <b>" + stats.skim + "</b></span>" +
       '<span>' + dot(RS.VERDICT.skip.color) + "可跳过 <b>" + stats.skip + "</b></span>" +
       (stats.pending ? '<span class="rs-dim">评估中 ' + stats.pending + "</span>" : "") +
+      (stats.error
+        ? '<span class="rs-error">评估失败 ' + stats.error + "</span>" +
+          '<button class="rs-retry" type="button" data-rs-retry>重试</button>'
+        : "") +
       '<span class="rs-dim" style="margin-left:auto">共 ' + total + " 条结果被标注</span>";
+    const retry = bar.querySelector("[data-rs-retry]");
+    if (retry) retry.addEventListener("click", retryFailed);
   }
 
   function observe() {

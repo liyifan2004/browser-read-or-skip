@@ -188,7 +188,7 @@ describe("转义契约 / 模型名（远端返回）不得成为注入点", () =
         Promise.resolve({ ok: true, result: modelResult({ model: "jev-1.13.0" }) })
     });
     await waitModel(env);
-    a.equal(shadow(env).querySelector(".src").textContent, "jev 1.13.0", "正常模型名应照常显示");
+    a.equal(shadow(env).querySelector(".src").textContent, "jev-1.13.0", "正常模型名应按原始值显示");
   });
 });
 

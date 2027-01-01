@@ -12,6 +12,12 @@
   let bound = false;
   let lastCacheCount = 0;
 
+  const ICON = {
+    close: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    check: '<svg class="ticon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    alert: '<svg class="ticon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>'
+  };
+
   init().catch((e) => {
     setHint("加载设置失败：" + (e && e.message ? e.message : e), "error");
   });
@@ -21,7 +27,7 @@
     const consentGiven = RS.hasConsent(settings);
     const effectivePrivacy = consentGiven ? settings.privacyMode || "titles" : "titles";
 
-    $("ver").textContent = "v" + RS.version + " · " + (settings.model || RS.DEFAULT_MODEL);
+    renderVersionHeader();
     $("privacyLink1").href = RS.PRIVACY_URL;
     $("privacyLink2").href = RS.PRIVACY_URL;
 
@@ -36,7 +42,17 @@
     $("annotateSerp").checked = settings.annotateSerp === true;
     $("privacyMode").value = effectivePrivacy;
     $("privacyMode").disabled = !consentGiven;
-    $("autoCollapse").value = settings.hudAutoCollapseMs;
+    $("autoCollapse").value = String(settings.hudAutoCollapseMs);
+    if ($("autoCollapse").value !== String(settings.hudAutoCollapseMs)) {
+      // 旧版本或手工写入的自定义值不在预设档位里时，保留成一个选项，避免静默改成默认值
+      const opt = document.createElement("option");
+      opt.value = String(settings.hudAutoCollapseMs);
+      opt.textContent = Number(settings.hudAutoCollapseMs) > 0
+        ? "自定义：" + Math.round(Number(settings.hudAutoCollapseMs) / 1000) + " 秒后收起"
+        : "不自动收起";
+      $("autoCollapse").appendChild(opt);
+      $("autoCollapse").value = opt.value;
+    }
     $("excerptChars").value = settings.excerptChars;
     $("serpMaxResults").value = settings.serpMaxResults;
     $("minTextLength").value = settings.minTextLength;
@@ -121,6 +137,7 @@
       $("clearCacheConfirmText").textContent =
         "将清空全部本地缓存（" + lastCacheCount + " 条，无法恢复）。";
       $("clearCacheConfirm").hidden = false;
+      $("clearCacheCancel").focus();
     });
     $("clearCacheCancel").addEventListener("click", () => {
       $("clearCacheConfirm").hidden = true;
@@ -139,6 +156,7 @@
     $("resetSettings").addEventListener("click", () => {
       $("clearCacheConfirm").hidden = true;
       $("resetConfirm").hidden = false;
+      $("resetCancel").focus();
     });
     $("resetCancel").addEventListener("click", () => {
       $("resetConfirm").hidden = true;
@@ -175,6 +193,10 @@
         $("testResult").hidden = true;
       })
     );
+  }
+
+  function renderVersionHeader() {
+    $("ver").textContent = "v" + RS.version + " · " + ((settings && settings.model) || RS.DEFAULT_MODEL);
   }
 
   /* ---------- 首次同意 / 未填 Key 引导 ---------- */
@@ -254,7 +276,9 @@
     $("topicTags").innerHTML = topics
       .map(
         (t, i) =>
-          '<span class="tag">' + esc(t) + '<button type="button" data-i="' + i + '" title="移除">×</button></span>'
+          '<span class="tag">' + esc(t) +
+          '<button type="button" data-i="' + i + '" aria-label="移除主题 ' + esc(t) + '" title="移除">' +
+          ICON.close + "</button></span>"
       )
       .join("");
     $("topicTags").querySelectorAll("button[data-i]").forEach((b) =>
@@ -326,9 +350,11 @@
         "saved"
       );
       // 回写被夹紧过的数值
-      $("autoCollapse").value = settings.hudAutoCollapseMs;
+      $("autoCollapse").value = String(settings.hudAutoCollapseMs);
+      if ($("autoCollapse").value !== String(settings.hudAutoCollapseMs)) $("autoCollapse").value = "9000";
       $("excerptChars").value = settings.excerptChars;
       $("cacheTtl").value = Math.round(settings.cacheTtlMs / DAY);
+      renderVersionHeader();
       renderOnboarding();
       updateKeyStatus();
       await renderSerpPermissionState();
@@ -470,14 +496,14 @@
       const u = resp.usage || {};
       box.className = "testresult ok";
       box.innerHTML =
-        "✅ 连接成功 · 模型返回 <b>" + esc(resp.model) + "</b> · 往返 " + ms + "ms" +
+        ICON.check + " 连接成功 · 模型返回 <b>" + esc(resp.model) + "</b> · 往返 " + ms + "ms" +
         "<small>输入 " + (u.input_tokens || 0) + " tokens / 输出 " + (u.output_tokens || 0) +
         " tokens（输出免费）。这个延迟就是浮层判定的典型耗时量级。</small>";
       setHint("连接正常。点右下角「保存并应用」生效。", "saved");
     } catch (e) {
       box.className = "testresult bad";
       box.innerHTML =
-        "❌ " + esc(e && e.message ? e.message : String(e)) +
+        ICON.alert + " " + esc(e && e.message ? e.message : String(e)) +
         "<small>常见原因：Key 复制时带了空格、账号还没有拿到 Jev 早期访问权限、或网络无法访问 api.typesafe.ai。</small>";
       setHint("连接失败。", "error");
     } finally {

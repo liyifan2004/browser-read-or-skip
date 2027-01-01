@@ -1,0 +1,1355 @@
+{
+  "generatedAt": "2026-12-31T12:52:58.734Z",
+  "extension": {
+    "name": "Read or Skip — 值得读吗",
+    "version": "1.2.1",
+    "commit": "eac94da495555c8d1d105683b302cfe92e280d89",
+    "loadedFrom": "临时副本（与 tools/pack.mjs 白名单等价：manifest/icons/src，排除 src/lib/config.js）"
+  },
+  "environment": {
+    "chrome": "/Applications/Google Chrome.app (headless=new + --enable-unsafe-extension-debugging + CDP Extensions.loadUnpacked)",
+    "playwright": "全局 playwright（NODE_PATH）",
+    "network": "所有外部请求经本地黑洞代理 127.0.0.1:9339（不应答），未访问 api.typesafe.ai",
+    "fixtures": {
+      "article": "http://127.0.0.1:8765/article.html",
+      "password": "http://127.0.0.1:8765/password",
+      "slow": "http://127.0.0.1:8765/slow",
+      "serp": "https://www.google.com:8766/search?q=...&theme=light|dark（本地 HTTPS 自签 + host-resolver 映射）"
+    }
+  },
+  "method": {
+    "popup": "在标签页中渲染 popup.html，视口 372×600（body 固定宽度 372px）；不是浏览器工具栏中的原生 popup 窗口，但 CSS/JS 与实际 popup 相同。为把弹窗指向指定标签页，addInitScript 接管 chrome.tabs.query / chrome.tabs.sendMessage，将消息广播到唯一真实内容脚本标签页；界面与消息协议未改动。",
+    "hud": "真实内容脚本注入本地文章页（1200×800 视口），等待真实渲染后截图。HUD 只有深色令牌，浅色主题不适用。",
+    "options": "直接打开 chrome-extension://<id>/src/options/options.html；fullPage 或面板元素截图；底部保存条为 fixed。",
+    "serp": "本地 Google 结果页 DOM 夹具，匹配 engines.js 中 google 选择器；非真实 Google 页面。",
+    "api": "未调用真实外部 API：结果状态通过 rs.cache 种子数据渲染；加载/超时态通过黑洞代理挂起请求；NO_KEY 态不发请求。"
+  },
+  "entries": [
+    {
+      "file": "screenshots/popup_loading_dark_372.png",
+      "page": "popup",
+      "state": "loading（正在读取当前页面…）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "harness: chrome.tabs.query 延迟 5s 返回，稳定展示 loading 态",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 正在读取当前页面… | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 325,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 325
+      }
+    },
+    {
+      "file": "screenshots/popup_loading_light_372.png",
+      "page": "popup",
+      "state": "loading（正在读取当前页面…）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "harness: chrome.tabs.query 延迟 5s 返回，稳定展示 loading 态",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 正在读取当前页面… | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 325,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 325
+      }
+    },
+    {
+      "file": "screenshots/popup_result_cached_dark_372.png",
+      "page": "popup",
+      "state": "有结果态（缓存完整评估，verdict=read）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实内容脚本标签页（命中 rs.cache）+ harness 把 tabs.query/sendMessage 路由到该标签页",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 值得认真读 | 内容新且来源可信。 | 83% | 相关度 | 86% | 新信息 | 74% | 可信度 | 90% | 时效性 | 68% | 阅读价值 高 | 教程 | 约 6 分钟 | 缓存结果 | · | jev latest | · | 1,108 字 | · | 127.0.0.1 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 554,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 554
+      }
+    },
+    {
+      "file": "screenshots/popup_result_cached_light_372.png",
+      "page": "popup",
+      "state": "有结果态（缓存完整评估，verdict=read）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实内容脚本标签页（命中 rs.cache）+ harness 把 tabs.query/sendMessage 路由到该标签页",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 值得认真读 | 内容新且来源可信。 | 83% | 相关度 | 86% | 新信息 | 74% | 可信度 | 90% | 时效性 | 68% | 阅读价值 高 | 教程 | 约 6 分钟 | 缓存结果 | · | jev latest | · | 1,108 字 | · | 127.0.0.1 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 554,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 554
+      }
+    },
+    {
+      "file": "screenshots/popup_result_reeval-disabled_dark_372.png",
+      "page": "popup",
+      "state": "有结果态 · 点击「重新评估」后（按钮禁用、评估中…）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实点击按钮；RS_FORCE_REFRESH 发往真实 HUD，fetch 被黑洞代理挂起",
+      "harness": true,
+      "notes": "按钮 disabled + 文案变「评估中…」，900ms 后 window.close()",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 554,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 554
+      }
+    },
+    {
+      "file": "screenshots/popup_result_heuristic-pending_dark_372.png",
+      "page": "popup",
+      "state": "初判态（模型请求进行中，本地启发式结果）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实页面 + HUD 初判结果；API 请求被黑洞代理挂起，timeoutMs=8000",
+      "harness": true,
+      "notes": "弹窗直接展示「可以跳过（初判）」并显示「本地快速估算（模型结果加载中）：相关度约 0%…」；无独立加载指示 | 可见文字: Read or Skip | 可以跳过（初判） | 本地快速估算（模型结果加载中）：相关度约 0%，可信度约 55%。 | 29% | 相关度 | 0% | 新信息 | 50% | 可信度 | 55% | 时效性 | 50% | 阅读价值 低 | 教程 | 约 2 分钟 | 初判 | · | 1,108 字 | · | 127.0.0.1 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 574,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 574
+      }
+    },
+    {
+      "file": "screenshots/popup_result_heuristic-pending_light_372.png",
+      "page": "popup",
+      "state": "初判态（模型请求进行中，本地启发式结果）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实页面 + HUD 初判结果；API 请求被黑洞代理挂起，timeoutMs=8000",
+      "harness": true,
+      "notes": "弹窗直接展示「可以跳过（初判）」并显示「本地快速估算（模型结果加载中）：相关度约 0%…」；无独立加载指示 | 可见文字: Read or Skip | 可以跳过（初判） | 本地快速估算（模型结果加载中）：相关度约 0%，可信度约 55%。 | 29% | 相关度 | 0% | 新信息 | 50% | 可信度 | 55% | 时效性 | 50% | 阅读价值 低 | 教程 | 约 2 分钟 | 初判 | · | 1,108 字 | · | 127.0.0.1 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 574,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 574
+      }
+    },
+    {
+      "file": "screenshots/popup_firstrun_heuristic_dark_372.png",
+      "page": "popup",
+      "state": "首次使用（未填 API Key）：弹窗仍展示初判结果，不提示缺 Key",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "空白设置 + 真实页面（HUD 卡片出现 NO_KEY 错误条）",
+      "harness": true,
+      "notes": "弹窗不显示 HUD 的错误条；首屏无任何引导填写 Key 的入口，只有「重新评估」 | 可见文字: Read or Skip | 可以跳过（初判） | 本地快速估算（模型结果加载中）：相关度约 0%，可信度约 55%。 | 29% | 相关度 | 0% | 新信息 | 50% | 可信度 | 55% | 时效性 | 50% | 阅读价值 低 | 教程 | 约 2 分钟 | 初判 | · | 1,108 字 | · | 127.0.0.1 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 574,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 574
+      }
+    },
+    {
+      "file": "screenshots/popup_firstrun_heuristic_light_372.png",
+      "page": "popup",
+      "state": "首次使用（未填 API Key）：弹窗仍展示初判结果，不提示缺 Key",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "空白设置 + 真实页面（HUD 卡片出现 NO_KEY 错误条）",
+      "harness": true,
+      "notes": "弹窗不显示 HUD 的错误条；首屏无任何引导填写 Key 的入口，只有「重新评估」 | 可见文字: Read or Skip | 可以跳过（初判） | 本地快速估算（模型结果加载中）：相关度约 0%，可信度约 55%。 | 29% | 相关度 | 0% | 新信息 | 50% | 可信度 | 55% | 时效性 | 50% | 阅读价值 低 | 教程 | 约 2 分钟 | 初判 | · | 1,108 字 | · | 127.0.0.1 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 574,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 574
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_blocked_dark_372.png",
+      "page": "popup",
+      "state": "不可注入 / 跳过：站点已屏蔽（含解除屏蔽行）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "siteBlocklist 含 127.0.0.1 + 真实页面 HUD skipped=blocked",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 站点已跳过评估 | 此站点已跳过评估，浮层不再出现。下方「恢复评估 / 解除屏蔽」可随时恢复。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 此站点已跳过评估 | 127.0.0.1 | 解除屏蔽 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 505,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 505
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_blocked_light_372.png",
+      "page": "popup",
+      "state": "不可注入 / 跳过：站点已屏蔽（含解除屏蔽行）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "siteBlocklist 含 127.0.0.1 + 真实页面 HUD skipped=blocked",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 站点已跳过评估 | 此站点已跳过评估，浮层不再出现。下方「恢复评估 / 解除屏蔽」可随时恢复。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 此站点已跳过评估 | 127.0.0.1 | 解除屏蔽 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 505,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 505
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_paused_dark_372.png",
+      "page": "popup",
+      "state": "不可注入 / 跳过：站点已暂停（含恢复评估行）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "pausedSites 含 127.0.0.1（1 小时后到期）+ 真实 HUD skipped=blocked",
+      "harness": true,
+      "notes": "可见文字: Read or Skip | 站点已跳过评估 | 此站点已跳过评估，浮层不再出现。下方「恢复评估 / 解除屏蔽」可随时恢复。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 此站点已暂停至 21:52 | 127.0.0.1 | 恢复评估 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 505,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 505
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_paused_light_372.png",
+      "page": "popup",
+      "state": "不可注入 / 跳过：站点已暂停（含恢复评估行）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "pausedSites 含 127.0.0.1（1 小时后到期）+ 真实 HUD skipped=blocked",
+      "harness": true,
+      "notes": "可见文字: Read or Skip | 站点已跳过评估 | 此站点已跳过评估，浮层不再出现。下方「恢复评估 / 解除屏蔽」可随时恢复。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 此站点已暂停至 21:52 | 127.0.0.1 | 恢复评估 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 505,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 505
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_serp_dark_372.png",
+      "page": "popup",
+      "state": "跳过：搜索结果页（HUD 让位给 SERP 标注）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "本地夹具 Google 搜索结果页（真实内容脚本 hud 判定 skipped=serp）",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 搜索结果页 | 等级与可信度已经直接标在每条结果上，不再弹浮层。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 4 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 419,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 419
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_serp_light_372.png",
+      "page": "popup",
+      "state": "跳过：搜索结果页（HUD 让位给 SERP 标注）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "本地夹具 Google 搜索结果页（真实内容脚本 hud 判定 skipped=serp）",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 搜索结果页 | 等级与可信度已经直接标在每条结果上，不再弹浮层。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 4 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 419,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 419
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_off_dark_372.png",
+      "page": "popup",
+      "state": "跳过：浮层已关闭（showHud=false；开关处于关闭态）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "showHud=false + 真实内容脚本 skipped=off",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 浮层已关闭 | 浮层已在设置里关闭。打开上方「页面浮层」开关即可恢复。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_off_light_372.png",
+      "page": "popup",
+      "state": "跳过：浮层已关闭（showHud=false；开关处于关闭态）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "showHud=false + 真实内容脚本 skipped=off",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 浮层已关闭 | 浮层已在设置里关闭。打开上方「页面浮层」开关即可恢复。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_not-readable_dark_372.png",
+      "page": "popup",
+      "state": "跳过：不是可读页面（登录页表单）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "本地登录页夹具（含 password 输入框且正文 <1200 字）+ 真实 HUD skipped=not-readable",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 不是可读页面 | 这不是一个可读的正文页（可能是应用页、登录页或非 HTML 内容）。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_not-readable_light_372.png",
+      "page": "popup",
+      "state": "跳过：不是可读页面（登录页表单）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "本地登录页夹具（含 password 输入框且正文 <1200 字）+ 真实 HUD skipped=not-readable",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 不是可读页面 | 这不是一个可读的正文页（可能是应用页、登录页或非 HTML 内容）。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_internal_dark_372.png",
+      "page": "popup",
+      "state": "不可注入：浏览器内部页面（chrome://）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "harness: tabs.query 返回 chrome://version，sendMessage 抛无接收方",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 浏览器内部页面 | 内部页面、本地文件与扩展页都不允许扩展注入脚本。换个网页再试。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_internal_light_372.png",
+      "page": "popup",
+      "state": "不可注入：浏览器内部页面（chrome://）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "harness: tabs.query 返回 chrome://version，sendMessage 抛无接收方",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 浏览器内部页面 | 内部页面、本地文件与扩展页都不允许扩展注入脚本。换个网页再试。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_not-ready_dark_372.png",
+      "page": "popup",
+      "state": "不可注入：http 页面尚未注入内容脚本（页面还没就绪）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "本地 /slow 夹具（服务器不应答，标签页停在加载中）+ harness 路由到该 URL",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 页面还没就绪 | 扩展可能刚安装或刚更新，页面还没加载它。刷新后重试。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_not-ready_light_372.png",
+      "page": "popup",
+      "state": "不可注入：http 页面尚未注入内容脚本（页面还没就绪）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "本地 /slow 夹具（服务器不应答，标签页停在加载中）+ harness 路由到该 URL",
+      "harness": true,
+      "notes": " | 可见文字: Read or Skip | 页面还没就绪 | 扩展可能刚安装或刚更新，页面还没加载它。刷新后重试。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 437,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 437
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_error_dark_372.png",
+      "page": "popup",
+      "state": "HUD 启动失败（浮层没能启动）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "harness 模拟：RS_GET_HUD_STATE 返回 {ok:true, skipped:'error', error:'模拟存储读取失败'}（真实触发需 storage 异常，无法自然复现）",
+      "harness": true,
+      "notes": "界面真实渲染，消息响应为夹具注入 | 可见文字: Read or Skip | 浮层没能启动 | 原因：模拟存储读取失败。刷新页面可重试。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 419,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 419
+      }
+    },
+    {
+      "file": "screenshots/popup_unsupported_error_light_372.png",
+      "page": "popup",
+      "state": "HUD 启动失败（浮层没能启动）",
+      "theme": "light",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "harness 模拟：RS_GET_HUD_STATE 返回 {ok:true, skipped:'error', error:'模拟存储读取失败'}（真实触发需 storage 异常，无法自然复现）",
+      "harness": true,
+      "notes": "界面真实渲染，消息响应为夹具注入 | 可见文字: Read or Skip | 浮层没能启动 | 原因：模拟存储读取失败。刷新页面可重试。 | 页面浮层 | 打开网页时显示判定卡片 | 搜索结果标注 | 在 Google / 必应 / 百度 结果上打等级 | 已评估 0 页 · 建议跳过 0 页 | 缓存 0 条 | 重新评估 | popup.css 未实现浅色主题（注释声称支持但无媒体查询），light 截图与 dark 完全一致",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 419,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 419
+      }
+    },
+    {
+      "file": "screenshots/popup_result_focus-visible_dark_372.png",
+      "page": "popup",
+      "state": "有结果态 · 键盘焦点（:focus-visible）",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实按键 Tab（焦点落在齿轮按钮）",
+      "harness": true,
+      "notes": "焦点环 2px --rs-focus (#7FB0FF)；截图为 fullPage",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 554,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 554
+      }
+    },
+    {
+      "file": "screenshots/popup_result_hover_dark_372.png",
+      "page": "popup",
+      "state": "有结果态 · hover 主按钮「重新评估」",
+      "theme": "dark",
+      "viewport": {
+        "width": 372,
+        "height": 600
+      },
+      "trigger": "真实鼠标悬停；.btn.primary:hover { filter: brightness(1.12) }",
+      "harness": true,
+      "notes": "hover 反馈仅亮度 +12%，无位移/描边变化",
+      "measurements": {
+        "innerWidth": 372,
+        "innerHeight": 600,
+        "bodyScrollWidth": 372,
+        "bodyScrollHeight": 554,
+        "bodyClientWidth": 372,
+        "bodyClientHeight": 554
+      }
+    },
+    {
+      "file": "screenshots/options_firstrun_empty-key_dark_960.png",
+      "page": "options",
+      "state": "首次使用：未填 API Key、统计为 0、默认设置",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "清空 storage 后打开设置页（商店包等价物，无 config.js）",
+      "harness": false,
+      "notes": "设置页不主动提示「尚未连接」，只有测试连接按钮可发现 Key 为空",
+      "measurements": {
+        "innerWidth": 960,
+        "innerHeight": 800,
+        "bodyScrollWidth": 960,
+        "bodyScrollHeight": 2200,
+        "bodyClientWidth": 960,
+        "bodyClientHeight": 2200
+      }
+    },
+    {
+      "file": "screenshots/options_panel-connection_test-empty-key_dark_960.png",
+      "page": "options",
+      "state": "设置面板：模型连接 · 点击「测试连接」且 Key 为空",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "内联错误：请先填写 API Key。",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_firstrun_empty-key_light_960.png",
+      "page": "options",
+      "state": "首次使用：未填 API Key、统计为 0、默认设置",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "同 dark 首次使用态",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 960,
+        "innerHeight": 800,
+        "bodyScrollWidth": 960,
+        "bodyScrollHeight": 2200,
+        "bodyClientWidth": 960,
+        "bodyClientHeight": 2200
+      }
+    },
+    {
+      "file": "screenshots/options_full_dark_960.png",
+      "page": "options",
+      "state": "设置页完整页面（已填 Key、有统计与缓存）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html 真实渲染 fullPage",
+      "harness": false,
+      "notes": "底部保存条为 position:fixed；fullPage 截图中固定条按首屏位置绘制，底部另有 viewport 截图",
+      "measurements": {
+        "innerWidth": 960,
+        "innerHeight": 800,
+        "bodyScrollWidth": 960,
+        "bodyScrollHeight": 2232,
+        "bodyClientWidth": 960,
+        "bodyClientHeight": 2232
+      }
+    },
+    {
+      "file": "screenshots/options_panel-connection_dark_960.png",
+      "page": "options",
+      "state": "设置面板：模型连接（API Key / 模型 ID / 测试连接）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-topics_dark_960.png",
+      "page": "options",
+      "state": "设置面板：当前关注主题（标签输入）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-hud_dark_960.png",
+      "page": "options",
+      "state": "设置面板：页面浮层（开关 / 自动收起 / 隐私模式 / 摘录上限）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-serp_dark_960.png",
+      "page": "options",
+      "state": "设置面板：搜索结果标注（开关 / 最多评估条数）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-blocklist_dark_960.png",
+      "page": "options",
+      "state": "设置面板：跳过评估的站点 / 路径（多行文本域）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-advanced_dark_960.png",
+      "page": "options",
+      "state": "设置面板：高级（超时 / 缓存 TTL / 最短正文 / 缓存上限）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-data_dark_960.png",
+      "page": "options",
+      "state": "设置面板：用量与数据（统计网格 + 清空缓存 / 恢复默认设置）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_full_light_960.png",
+      "page": "options",
+      "state": "设置页完整页面（已填 Key、有统计与缓存）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html 真实渲染 fullPage",
+      "harness": false,
+      "notes": "底部保存条为 position:fixed；fullPage 截图中固定条按首屏位置绘制，底部另有 viewport 截图",
+      "measurements": {
+        "innerWidth": 960,
+        "innerHeight": 800,
+        "bodyScrollWidth": 960,
+        "bodyScrollHeight": 2232,
+        "bodyClientWidth": 960,
+        "bodyClientHeight": 2232
+      }
+    },
+    {
+      "file": "screenshots/options_panel-connection_light_960.png",
+      "page": "options",
+      "state": "设置面板：模型连接（API Key / 模型 ID / 测试连接）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-topics_light_960.png",
+      "page": "options",
+      "state": "设置面板：当前关注主题（标签输入）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-hud_light_960.png",
+      "page": "options",
+      "state": "设置面板：页面浮层（开关 / 自动收起 / 隐私模式 / 摘录上限）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-serp_light_960.png",
+      "page": "options",
+      "state": "设置面板：搜索结果标注（开关 / 最多评估条数）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-blocklist_light_960.png",
+      "page": "options",
+      "state": "设置面板：跳过评估的站点 / 路径（多行文本域）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-advanced_light_960.png",
+      "page": "options",
+      "state": "设置面板：高级（超时 / 缓存 TTL / 最短正文 / 缓存上限）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-data_light_960.png",
+      "page": "options",
+      "state": "设置面板：用量与数据（统计网格 + 清空缓存 / 恢复默认设置）",
+      "theme": "light",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_full_dark_560.png",
+      "page": "options",
+      "state": "设置页窄屏 560px（grid2 / statgrid 响应式折叠）",
+      "theme": "dark",
+      "viewport": {
+        "width": 560,
+        "height": 800
+      },
+      "trigger": "viewport 560px，options.css @media (max-width:640px)",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 560,
+        "innerHeight": 800,
+        "bodyScrollWidth": 560,
+        "bodyScrollHeight": 2628,
+        "bodyClientWidth": 560,
+        "bodyClientHeight": 2628
+      }
+    },
+    {
+      "file": "screenshots/options_full_light_560.png",
+      "page": "options",
+      "state": "设置页窄屏 560px（grid2 / statgrid 响应式折叠）",
+      "theme": "light",
+      "viewport": {
+        "width": 560,
+        "height": 800
+      },
+      "trigger": "viewport 560px，options.css @media (max-width:640px)",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 560,
+        "innerHeight": 800,
+        "bodyScrollWidth": 560,
+        "bodyScrollHeight": 2628,
+        "bodyClientWidth": 560,
+        "bodyClientHeight": 2628
+      }
+    },
+    {
+      "file": "screenshots/options_panel-connection_focus-input_dark_960.png",
+      "page": "options",
+      "state": "设置面板：模型连接 · API Key 输入框获焦",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "input:focus { border-color: accent; box-shadow: 0 0 0 3px rgba(59,130,246,.16) } + 全局 :focus-visible outline",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-connection_focus-button_dark_960.png",
+      "page": "options",
+      "state": "设置面板：模型连接 · 键盘 Tab 到「显示」按钮（focus-visible）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "当前焦点元素 id=toggleKey",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_panel-data_hover-danger_dark_960.png",
+      "page": "options",
+      "state": "设置面板：用量与数据 · hover「清空缓存」（危险操作，无确认）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "危险按钮仅 border/文字变 --rs-danger；hover 仅 brightness(1.2)",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/options_savebar-dirty_dark_960.png",
+      "page": "options",
+      "state": "保存条：有未保存修改（「有未保存的修改 · Ctrl/Cmd + S 快速保存」）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "修改自动收起延迟为 5000 触发 input 事件，滚到底部 viewport 截图",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 960,
+        "innerHeight": 800,
+        "bodyScrollWidth": 960,
+        "bodyScrollHeight": 2232,
+        "bodyClientWidth": 960,
+        "bodyClientHeight": 2232
+      }
+    },
+    {
+      "file": "screenshots/options_savebar-saved_dark_960.png",
+      "page": "options",
+      "state": "保存条：已保存并应用",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "点击「保存并应用」",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 960,
+        "innerHeight": 800,
+        "bodyScrollWidth": 960,
+        "bodyScrollHeight": 2232,
+        "bodyClientWidth": 960,
+        "bodyClientHeight": 2232
+      }
+    },
+    {
+      "file": "screenshots/options_panel-connection_testing_dark_960.png",
+      "page": "options",
+      "state": "设置面板：模型连接 · 测试连接中（按钮禁用、测试中…）",
+      "theme": "dark",
+      "viewport": {
+        "width": 960,
+        "height": 800
+      },
+      "trigger": "options.html，面板元素截图（不含固定底部保存条）",
+      "harness": false,
+      "notes": "真实请求被黑洞代理挂起；testResult 显示「正在向 api.typesafe.ai 发送一次最小请求…」",
+      "measurements": null
+    },
+    {
+      "file": "screenshots/hud_card_result_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 展开卡片（模型结果，来自缓存）",
+      "theme": "dark（HUD 无浅色样式）",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "真实文章页 + rs.cache 种子结果；HUD 命中缓存自动展开",
+      "harness": false,
+      "notes": "Shadow DOM，卡片宽 348px，右下角固定",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_pill_result_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 收起角标（verdict=read + 综合分）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "点击卡片「收起」按钮",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_pause-menu_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 展开「暂停」菜单",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "点击卡片「暂停 ▾」按钮",
+      "harness": false,
+      "notes": "菜单含 暂停1小时 / 暂停到今天结束 / 暂停7天 / 永久屏蔽此站",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_refresh-disabled_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 点击「重新评估」后（按钮禁用、评估中…）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "点击「重新评估」触发 force 评估；fetch 被黑洞代理挂起",
+      "harness": false,
+      "notes": "按钮 disabled，文案变「评估中…」",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_pill_pending_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 初判角标（模型请求进行中，脉冲动画）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "真实页面 + 空缓存 + API 请求被黑洞代理挂起（timeoutMs=8000）",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_pending_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 初判展开卡片（本地启发式，模型请求进行中）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "初判态下点击角标展开",
+      "harness": false,
+      "notes": "标题「初判」+ 来源标签「初判」+ 底部「本地 xms」；无加载进度指示",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_error-nokey_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 判定失败：未配置 API Key（错误条 + 前往设置链接）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "apiKey 为空 + 真实文章页 → JevError NO_KEY；无任何网络请求",
+      "harness": false,
+      "notes": "卡片保留本地启发式分数，来源标签变「失败」，错误条插入标题下方",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_error-timeout_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 判定失败：请求超时（错误条）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "timeoutMs=1200 + 黑洞代理挂起请求 → TIMEOUT 错误",
+      "harness": false,
+      "notes": "错误条文案：请求超时（1200ms）。",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_warning-redundant_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 警告态（可能没有太多新信息）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "rs.cache 种子结果 warning=redundant（redundancy 0.82）",
+      "harness": false,
+      "notes": "",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/hud_card_focus-visible_dark_1200.png",
+      "page": "content-hud",
+      "state": "页面浮层 · 键盘焦点（:focus-visible）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "真实 Tab 键把焦点移入 Shadow DOM 内按钮",
+      "harness": false,
+      "notes": "焦点元素: {\"tag\":\"BUTTON\",\"act\":\"collapse\",\"title\":\"收起\"}",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 1204,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 1204
+      }
+    },
+    {
+      "file": "screenshots/serp_results_light_1200.png",
+      "page": "content-serp",
+      "state": "搜索结果页标注 · 已评估（4 条结果，浅色宿主页）",
+      "theme": "light",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "本地 Google 结果页夹具（hosts 映射 www.google.com）+ rs.cache 种子 SERP 结果",
+      "harness": false,
+      "notes": "徽章: 值得认真读 · 88% / 快速扫 · 62% / 可以跳过 · 30% / 可以跳过 · 35%；汇总条位于结果列表顶部",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 507,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 507
+      }
+    },
+    {
+      "file": "screenshots/serp_results_dark_1200.png",
+      "page": "content-serp",
+      "state": "搜索结果页标注 · 已评估（4 条结果，深色宿主页）",
+      "theme": "dark",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "本地 Google 结果页夹具（hosts 映射 www.google.com）+ rs.cache 种子 SERP 结果",
+      "harness": false,
+      "notes": "徽章: 值得认真读 · 88% / 快速扫 · 62% / 可以跳过 · 30% / 可以跳过 · 35%；汇总条位于结果列表顶部",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 507,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 507
+      }
+    },
+    {
+      "file": "screenshots/serp_pending_light_1200.png",
+      "page": "content-serp",
+      "state": "搜索结果页标注 · 评估中（4 条 pending 徽章「…」）",
+      "theme": "light",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "空缓存 + API 请求被黑洞代理挂起（timeoutMs=8000）",
+      "harness": false,
+      "notes": "汇总条显示「评估中 4」",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 507,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 507
+      }
+    },
+    {
+      "file": "screenshots/serp_error_no-key_light_1200.png",
+      "page": "content-serp",
+      "state": "搜索结果页标注 · 评估失败（徽章「未评估」，汇总条仍显示「评估中」）",
+      "theme": "light",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "trigger": "apiKey 为空 → 每条结果 NO_KEY 错误，无网络请求",
+      "harness": false,
+      "notes": "汇总条不会区分失败与进行中，计数停在「评估中 4」；错误原因只在 chip title 里",
+      "measurements": {
+        "innerWidth": 1200,
+        "innerHeight": 800,
+        "bodyScrollWidth": 1200,
+        "bodyScrollHeight": 507,
+        "bodyClientWidth": 1200,
+        "bodyClientHeight": 507
+      }
+    }
+  ],
+  "failures": [],
+  "notCaptured": [
+    {
+      "item": "popup 原生浏览器工具栏弹窗窗口",
+      "reason": "Playwright 无法点击浏览器工具栏 action 图标；改为同尺寸标签页渲染 popup.html（CSS 固定宽度 372px，界面一致）。"
+    },
+    {
+      "item": "HUD 浅色主题",
+      "reason": "产品未实现 HUD 浅色主题（src/content/hud.js 仅深色令牌），故无浅色截图。"
+    },
+    {
+      "item": "popup 浅色主题实际差异",
+      "reason": "src/popup/popup.css 注释声称跟随 prefers-color-scheme，但文件内没有浅色媒体查询；已按系统浅色偏好截取 popup_*_light_372.png，画面与深色完全一致。"
+    },
+    {
+      "item": "popup「浮层没能启动」真实触发",
+      "reason": "真实触发需要 chrome.storage 读取失败；已用消息夹具模拟 skipped=error 截取界面（见 popup_unsupported_error_*）。"
+    },
+    {
+      "item": "SERP 徽章悬停 title 提示",
+      "reason": "使用浏览器原生 title tooltip，不在页面渲染树中，页面截图无法捕获。"
+    },
+    {
+      "item": "真实 Google / 百度 / 必应等线上结果页",
+      "reason": "离线只读审计不发外部请求；使用本地 DOM 夹具验证注入与渲染。"
+    },
+    {
+      "item": "options 保存按钮 disabled 态",
+      "reason": "保存为瞬时异步（<50ms），稳定截图窗口过短；测试连接中按钮 disabled 态已截取（options_panel-connection_testing_dark_960.png）。"
+    }
+  ]
+}

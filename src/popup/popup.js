@@ -4,6 +4,12 @@
   let tabId = null;
   let settings = null;
   let currentHost = "";
+  let reevalTimer = 0;
+
+  const ICON = {
+    warn: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>'
+  };
 
   // 启动失败必须给出可读原因。以前这里是 `init().catch(() => {})` ——
   // 存储读失败时弹窗会永久停在「正在读取当前页面…」的转圈上，
@@ -20,6 +26,7 @@
     $("guidePolicy").href = RS.PRIVACY_URL;
     bindToggles(settings);
     $("gear").addEventListener("click", openOptions);
+    renderShortcutHint();
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     tabId = tab && tab.id;
@@ -71,7 +78,8 @@
     if (!res || !res.ok) {
       showUnsupported(
         "页面还没就绪",
-        "扩展可能刚安装或刚更新，页面还没加载它。刷新后重试。"
+        "扩展可能刚安装或刚更新，页面还没加载它。刷新后重试。",
+        { actionLabel: "刷新页面", onAction: reloadTab }
       );
     } else if (res.guide === "consent" || res.skipped === "consent" || (res.evalError && res.evalError.code === "NO_CONSENT")) {
       showGuide(
@@ -94,7 +102,15 @@
     } else if (res.skipped === "off") {
       showUnsupported("浮层已关闭", "浮层已在设置里关闭。打开上方「页面浮层」开关即可恢复。");
     } else if (res.skipped === "blocked") {
-      showUnsupported("站点已跳过评估", "此站点已跳过评估，浮层不再出现。下方「恢复评估 / 解除屏蔽」可随时恢复。");
+      const pausedUntil = RS.heuristics.pauseStateOf(url, settings);
+      if (pausedUntil) {
+        showUnsupported("站点已暂停", "此站点已暂停评估，到点自动恢复；下方「恢复评估」可随时提前恢复。");
+      } else {
+        showUnsupported(
+          "站点已跳过评估",
+          "此站点已加入跳过评估的名单，浮层不再出现。下方「解除屏蔽」可随时恢复。"
+        );
+      }
     } else if (res.skipped === "not-readable") {
       showUnsupported("不是可读页面", "这不是一个可读的正文页（可能是应用页、登录页或非 HTML 内容）。");
     } else if (res.skipped === "error") {
@@ -102,10 +118,14 @@
       // 否则用户看到的是一个说不清为什么存在的红条。
       showUnsupported(
         "浮层没能启动",
-        res.error ? `原因：${res.error}。刷新页面可重试。` : "刷新页面可重试。"
+        res.error ? `原因：${res.error}。刷新页面可重试。` : "刷新页面可重试。",
+        { alert: true, actionLabel: "重新加载页面", onAction: reloadTab }
       );
     } else if (!res.result) {
-      showUnsupported("页面还没就绪", "页面已就绪，但还没有产生判定结果。点下方「重新评估」试试。");
+      showUnsupported("页面还没就绪", "页面已就绪，但还没有产生判定结果。点下方「重新评估」试试。", {
+        actionLabel: "刷新页面",
+        onAction: reloadTab
+      });
     } else {
       renderResult(res.result, res.page, {
         busy: res.busy,
@@ -142,22 +162,92 @@
 
     $("reeval").addEventListener("click", async () => {
       const btn = $("reeval");
+      if (btn.disabled) return;
       btn.disabled = true;
-      btn.textContent = "评估中…";
+      btn.textContent = "评估中…（结果见浮层）";
+      clearTimeout(reevalTimer);
+      setLiveStatus("正在重新评估，结果也会显示在页面浮层里。");
+
+      // 不再固定 900ms 后强制关弹窗：弹窗会被浏览器随时关掉，
+      // 结果主载体是页面浮层；这里尽量等待并刷新结论，等不到就提示用户去浮层看。
       try {
-        await chrome.tabs.sendMessage(tabId, { type: "RS_FORCE_REFRESH" });
+        await chrome.tabs.sendMessage(tabId, { type: RS.MSG.FORCE_REFRESH });
       } catch (e) {}
-      setTimeout(() => {
-        btn.disabled = false;
-        btn.textContent = "重新评估";
-        window.close();
-      }, 900);
+      await refreshUntilDone(btn, 0);
     });
+  }
+
+  function setLiveStatus(text) {
+    const el = $("liveStatus");
+    if (el) el.textContent = text;
+  }
+
+  async function refreshUntilDone(btn, attempt) {
+    const maxAttempts = 32; // 约 8 秒；超时后放开按钮，不强制关闭
+    const res = await fetchHudState(tabId);
+    if (res && res.ok && res.result && !res.busy) {
+      renderResult(res.result, res.page, {
+        busy: false,
+        evalError: res.evalError,
+        localOnly: res.result.localOnly || settings.privacyMode === "none"
+      });
+      btn.disabled = false;
+      btn.textContent = "重新评估";
+      setLiveStatus("评估完成。");
+      if (res.evalError) showInlineError(res.evalError);
+      return;
+    }
+    if (attempt >= maxAttempts) {
+      btn.disabled = false;
+      btn.textContent = "重新评估";
+      setLiveStatus("评估仍未完成，结果到达后会显示在页面浮层里。");
+      return;
+    }
+    reevalTimer = setTimeout(() => {
+      void refreshUntilDone(btn, attempt + 1);
+    }, 250);
+  }
+
+  function showInlineError(err) {
+    const status = $("evalstatus");
+    if (!status) return;
+    status.hidden = false;
+    status.textContent = "评估失败：" + ((err && err.message) || "请稍后重试") + "。";
+    setLiveStatus(status.textContent);
+  }
+
+  async function renderShortcutHint() {
+    const el = $("shortcutHint");
+    if (!el) return;
+    let shortcut = "Alt+Shift+R";
+    try {
+      if (chrome.commands && typeof chrome.commands.getAll === "function") {
+        const all = await chrome.commands.getAll();
+        const cmd = (all || []).find((c) => c && c.name === "toggle-panel");
+        if (cmd && cmd.shortcut) shortcut = cmd.shortcut;
+      }
+    } catch (e) {
+      /* 读不到绑定就显示默认快捷键 */
+    }
+    el.textContent = "快捷键：" + shortcut;
+  }
+
+  function reloadTab() {
+    try {
+      if (chrome.tabs && typeof chrome.tabs.reload === "function" && tabId) {
+        chrome.tabs.reload(tabId);
+        window.close();
+        return;
+      }
+    } catch (e) {}
+    try {
+      window.location.reload();
+    } catch (e) {}
   }
 
   async function fetchHudState(id) {
     try {
-      return await chrome.tabs.sendMessage(id, { type: "RS_GET_HUD_STATE" });
+      return await chrome.tabs.sendMessage(id, { type: RS.MSG.GET_HUD_STATE });
     } catch (e) {
       return null;
     }
@@ -224,13 +314,22 @@
     btn.onclick = openOptions;
   }
 
-  function showUnsupported(title, desc) {
+  function showUnsupported(title, desc, opts) {
+    opts = opts || {};
     $("loading").hidden = true;
     $("card").hidden = true;
     $("guide").hidden = true;
     $("unsupported").hidden = false;
+    $("unsupported").setAttribute("role", opts.alert ? "alert" : "status");
     $("utitle").textContent = title;
     $("udesc").textContent = desc;
+    const actionBtn = $("unsupportedAction");
+    if (actionBtn) {
+      const hasAction = typeof opts.onAction === "function" && opts.actionLabel;
+      actionBtn.hidden = !hasAction;
+      actionBtn.textContent = hasAction ? opts.actionLabel : "";
+      actionBtn.onclick = hasAction ? opts.onAction : null;
+    }
   }
 
   function renderResult(r, page, opts) {
@@ -243,8 +342,15 @@
     const heuristic = r.source === "heuristic";
     const v = RS.VERDICT[r.verdict] || RS.VERDICT.unknown;
     const score = composite(r);
-    // 判定色只用于最终结论；初判一律中性降权
-    const verdictColor = heuristic ? "var(--rs-text-2)" : v.color;
+    // 判定色只用于最终结论；初判一律中性降权。颜色走 --rs-* 变量以便深浅主题都达标。
+    const colorMap = {
+      read: "var(--rs-read)",
+      skim: "var(--rs-skim)",
+      skip: "var(--rs-skip)",
+      pending: "var(--rs-accent)",
+      error: "var(--rs-danger)"
+    };
+    const verdictColor = heuristic ? "var(--rs-text-2)" : (colorMap[r.verdict] || "var(--rs-skip)");
     $("card").classList.toggle("heuristic", heuristic);
 
     $("verdictwrap").hidden = false;
@@ -259,6 +365,7 @@
       layer.textContent = "";
     }
     $("score").textContent = score == null ? "–" : score + "%";
+    $("score").setAttribute("aria-label", score == null ? "综合分未知" : "综合分 " + score + "%");
 
     const status = $("evalstatus");
     if (heuristic) {
@@ -288,7 +395,8 @@
         .map(
           ([label, val]) =>
             '<div class="metric"><span class="mlabel">' + label + "</span>" +
-            '<span class="track"><span class="fill" style="width:' + Math.max(2, val) + '%"></span></span>' +
+            '<span class="track" role="progressbar" aria-label="' + label + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + val + '">' +
+            '<span class="fill" style="width:' + Math.max(2, val) + '%"></span></span>' +
             '<span class="mval">' + val + "%</span></div>"
         )
         .join("");
@@ -297,7 +405,9 @@
     }
 
     const chips = [];
-    if (r.warning === "redundant") chips.push('<span class="chip warn">⚠️ 可能没有太多新信息</span>');
+    if (r.warning === "redundant") {
+      chips.push('<span class="chip warn">' + ICON.warn + "可能没有太多新信息</span>");
+    }
     if (r.valueKey || r.value) {
       const k = r.valueKey || r.value;
       // 与 hud.js 保持一致：查不到标签就回退到原文，而原文必须转义 ——
@@ -314,7 +424,9 @@
       // 它可能来自缓存里的旧结果，值里带 < 时会变成真实元素节点。
       chips.push('<span class="chip">约 <b>' + esc(String(r.readingMinutes)) + "</b> 分钟</span>");
     }
-    if (r.lowConfidence) chips.push('<span class="chip warn">置信度偏低 ' + Math.round(r.confidence * 100) + "%</span>");
+    if (r.lowConfidence) {
+      chips.push('<span class="chip warn">' + ICON.alert + "置信度偏低 " + Math.round(r.confidence * 100) + "%</span>");
+    }
     if (chips.length) {
       $("chips").hidden = false;
       $("chips").innerHTML = chips.join("");
@@ -327,7 +439,7 @@
     const src = RS.SOURCE_LABEL[r.source] || r.source;
     if (src && !heuristic) meta.push(src);
     if (r.model) meta.push(String(r.model));
-    if (r.elapsedMs) meta.push("耗时 " + r.elapsedMs + "ms");
+    if (r.elapsedMs != null) meta.push("耗时 " + r.elapsedMs + "ms");
     if (page && page.charCount) meta.push(page.charCount.toLocaleString("zh-CN") + " 字");
     if (page && page.domain) meta.push(page.domain);
     $("metaline").hidden = false;

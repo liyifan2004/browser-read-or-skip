@@ -1,0 +1,332 @@
+{
+  "sourceCommit": "f2ac677629c6a4d367ef7353878b6e596cc118c2",
+  "startedAt": "2027-01-01T01:57:18.824Z",
+  "checks": {
+    "popup_fills": {
+      "dark": {
+        "fills": [
+          {
+            "label": "相关度",
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "新信息",
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "可信度",
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "时效性",
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "metrics_region_accent_pixels": 3468,
+        "metrics_region_size": "314×87",
+        "accentRgb": [
+          59,
+          130,
+          246
+        ]
+      },
+      "light": {
+        "fills": [
+          {
+            "label": "相关度",
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "新信息",
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "可信度",
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "时效性",
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "trackWidthPx": 182,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "metrics_region_accent_pixels": 3468,
+        "metrics_region_size": "314×87",
+        "accentRgb": [
+          37,
+          99,
+          235
+        ]
+      }
+    },
+    "hud_fills": {
+      "dark_1200": {
+        "fills": [
+          {
+            "label": "相关度",
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "新信息",
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "可信度",
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "时效性",
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "metrics_region_accent_pixels": 3468,
+        "metrics_region_size": "346×112"
+      },
+      "dark_640": {
+        "fills": [
+          {
+            "label": "相关度",
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "新信息",
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "可信度",
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "label": "时效性",
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "metrics_region_accent_pixels": 3468,
+        "metrics_region_size": "346×112"
+      },
+      "light_1200": {
+        "fills": [
+          {
+            "label": "相关度",
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "新信息",
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "可信度",
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "时效性",
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "metrics_region_accent_pixels": 3468,
+        "metrics_region_size": "346×112"
+      },
+      "light_640": {
+        "fills": [
+          {
+            "label": "相关度",
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "新信息",
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "可信度",
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "label": "时效性",
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "metrics_region_accent_pixels": 3468,
+        "metrics_region_size": "346×112"
+      }
+    },
+    "hud_scale_fill": {
+      "dark_error": {
+        "styleWidth": "0%",
+        "renderedWidthPx": 0,
+        "heightPx": 2,
+        "background": "rgb(94, 102, 117)",
+        "trackBackground": "rgb(38, 43, 52)",
+        "srcTag": "失败",
+        "statusText": "模型评估未完成：以上是本地初判，不是最终结论。",
+        "cardHeightPx": 423.03,
+        "scale_region_fill_color_pixels": 0,
+        "scale_region_size": "346×2",
+        "expected_fill_color_rgb": [
+          94,
+          102,
+          117
+        ]
+      },
+      "dark_local": {
+        "styleWidth": "0%",
+        "renderedWidthPx": 0,
+        "heightPx": 2,
+        "background": "rgb(94, 102, 117)",
+        "trackBackground": "rgb(38, 43, 52)",
+        "srcTag": "仅本地模式",
+        "statusText": "仅本地模式：页面内容未发送给任何服务。",
+        "cardHeightPx": 375.64,
+        "scale_region_fill_color_pixels": 0,
+        "scale_region_size": "346×2",
+        "expected_fill_color_rgb": [
+          94,
+          102,
+          117
+        ]
+      },
+      "light_error": {
+        "styleWidth": "0%",
+        "renderedWidthPx": 0,
+        "heightPx": 2,
+        "background": "rgb(107, 114, 128)",
+        "trackBackground": "rgb(216, 221, 229)",
+        "srcTag": "失败",
+        "statusText": "模型评估未完成：以上是本地初判，不是最终结论。",
+        "cardHeightPx": 423.03,
+        "scale_region_fill_color_pixels": 0,
+        "scale_region_size": "346×2",
+        "expected_fill_color_rgb": [
+          107,
+          114,
+          128
+        ]
+      },
+      "light_local": {
+        "styleWidth": "0%",
+        "renderedWidthPx": 0,
+        "heightPx": 2,
+        "background": "rgb(107, 114, 128)",
+        "trackBackground": "rgb(216, 221, 229)",
+        "srcTag": "仅本地模式",
+        "statusText": "仅本地模式：页面内容未发送给任何服务。",
+        "cardHeightPx": 375.64,
+        "scale_region_fill_color_pixels": 0,
+        "scale_region_size": "346×2",
+        "expected_fill_color_rgb": [
+          107,
+          114,
+          128
+        ]
+      }
+    },
+    "light_error_contrast": {
+      "textColorCss": "rgb(192, 38, 63)",
+      "textColorHex": "#C0263F",
+      "errorBackgroundCss": "rgba(253, 138, 155, 0.1)",
+      "cardBackgroundCss": "rgba(255, 255, 255, 0.98)",
+      "effectiveBackgroundHex": "#FFF3F5",
+      "fontSize": "12px",
+      "contrastRatio": 5.4
+    },
+    "options_confirm_focus": {
+      "activeElementId": "resetCancel",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(29, 78, 216)",
+      "outlineOffset": "2px"
+    },
+    "hud_model_tag": {
+      "srcTag": "jev-latest"
+    },
+    "hud_nokey_copy": {
+      "title": "尚未配置 TypeSafe API Key",
+      "body": "填写 Key 后模型才会给出最终结论；未配置前不会发送页面内容。",
+      "titleOccurrences": 1
+    },
+    "hud_error_label": {
+      "srcTag": "失败",
+      "statusText": "模型评估未完成：以上是本地初判，不是最终结论。",
+      "errorBoxText": "请求超时（1200ms）。  重试"
+    }
+  },
+  "finishedAt": "2027-01-01T01:57:29.461Z"
+}
