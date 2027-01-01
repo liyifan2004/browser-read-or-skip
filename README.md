@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4.svg?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/concepts/manifest-v3)
-[![Tests](https://img.shields.io/badge/tests-398%20cases-brightgreen?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-402%20cases-brightgreen?style=flat-square)](tests/)
 
 浏览器扩展（Chrome / Edge，Manifest V3）。点击扩展图标或按 `Alt+Shift+R` 后，判断当前页面**值得认真读 / 快速扫 / 可以跳过**，并给出相关度、新信息程度、阅读价值、信息可信度。在搜索结果页上直接给每条结果打等级（需用户授权并开启）。
 
@@ -160,7 +160,7 @@ tools/
 tests/
   run.mjs                  零依赖测试运行器
   harness/                 jsdom 环境 + chrome API 模拟 + 断言库
-  cases/                   23 个套件 / 398 个用例
+  cases/                   23 个套件 / 402 个用例
 docs/
   br1-compliance/          BR-1 合规证据（Dashboard 清单、权限迁移记录、前后截图）
   FEATURE_LEDGER.md        功能账簿（每项功能的实现/验证/影响面索引）
@@ -173,7 +173,7 @@ docs/
 
 ```bash
 npm install                  # 只装一个开发依赖 jsdom；扩展本身零依赖、无构建步骤
-npm test                     # 全部 398 个用例，约 16 秒
+npm test                     # 全部 402 个用例，约 16 秒
 npm test -- heuristics       # 只跑名字里带 heuristics 的套件
 npm test -- 并发              # 也可以按中文用例名过滤
 ```

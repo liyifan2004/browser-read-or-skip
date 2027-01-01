@@ -185,7 +185,7 @@
 .metric { display: grid; grid-template-columns: 72px 1fr 44px; align-items: center; gap: 8px; }
 .mlabel { font-size: 12px; color: var(--rs-text-2); white-space: nowrap; }
 .track { height: 6px; border-radius: 999px; background: var(--rs-border); overflow: hidden; }
-.fill { height: 100%; border-radius: 999px; width: 0; background: var(--rs-accent);
+.fill { display: block; height: 100%; border-radius: 999px; width: 0; background: var(--rs-accent);
   transition: width .55s cubic-bezier(.2,.8,.25,1); }
 .fill.skeleton { background: var(--rs-border); width: 100% !important; }
 .mval { font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; color: var(--rs-text); font-weight: 600; }
@@ -270,7 +270,7 @@
     --rs-skim: rgb(146 64 14);
     --rs-skip: rgb(100 116 139);
     --rs-warn: rgb(180 83 9);
-    --rs-danger: rgb(217 47 76);
+    --rs-danger: rgb(192 38 63);
     --rs-pill-bg: rgba(255,255,255,.96);
     --rs-card-bg: rgba(255,255,255,.98);
     --rs-shadow: 0 16px 40px rgba(15,23,42,.18);
@@ -551,7 +551,7 @@
       kind: "nokey",
       pillLabel: "未配置",
       title: "尚未配置 TypeSafe API Key",
-      body: (err && err.message ? err.message + " " : "") + "填写 Key 后模型才会给出最终结论；未配置前不会发送页面内容。",
+      body: "填写 Key 后模型才会给出最终结论；未配置前不会发送页面内容。",
       actionLabel: "打开设置"
     });
   }
@@ -912,7 +912,7 @@
     // 卡片
     const pctText = score == null ? "–" : String(score);
     const pctNum = score == null ? 0 : Math.max(0, Math.min(100, score));
-    const srcTag = heuristic ? (r.localOnly ? "仅本地模式" : "不作最终结论") : srcLabel(r);
+    const srcTag = heuristic ? (r.localOnly ? "仅本地模式" : S.evalError ? "失败" : "不作最终结论") : srcLabel(r);
     const layerClass = heuristic ? " heuristic-title" : "";
     const heading = heuristic ? "本地初判" : v.label;
     const reasonText = displayReason(r);
@@ -939,7 +939,7 @@
         '<span class="score" aria-label="' + (score == null ? "综合分未知" : "综合分 " + pctText + "%") + '">' + pctText + "%</span>" +
         '<button class="iconbtn" data-act="collapse" type="button" title="收起" aria-label="收起">' + ICON.collapse + "</button>" +
       "</div>" +
-      '<div class="scale"><span class="scalefill" style="width:' + pctNum.toFixed(1) + '%"></span></div>' +
+      '<div class="scale"><span class="scalefill" style="width:' + (!heuristic && !S.evalError ? pctNum.toFixed(1) : "0") + '%"></span></div>' +
       statusLine +
       warnHTML(r) +
       '<div class="metrics">' +
@@ -1074,7 +1074,7 @@
     }
     head.insertAdjacentElement("afterend", errorBox(S.evalError));
     const tag = S.card.querySelector(".src");
-    if (tag) tag.textContent = S.result && S.result.source === "heuristic" ? "模型评估未完成" : "模型评估失败";
+    if (tag) tag.textContent = S.result && S.result.source === "heuristic" ? "失败" : "模型评估失败";
   }
 
   function warnHTML(r) {
@@ -1151,7 +1151,7 @@
     if (r.source === "heuristic") return "不作最终结论";
     if (r.source === "cache") return "缓存";
     if (r.source === "partial") return "预判";
-    if (r.model) return String(r.model).replace(/^jev-/, "jev ");
+    if (r.model) return String(r.model);
     return "模型";
   }
 

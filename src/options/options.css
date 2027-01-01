@@ -211,6 +211,8 @@ button.primary[disabled] { opacity: 0.6; cursor: default; filter: none; }
   border: 1px solid var(--rs-danger); background: rgba(253, 138, 155, 0.08);
   font-size: 12.5px; color: var(--rs-text);
 }
+.confirmbar button:focus,
+.confirmbar button:focus-visible { outline: 2px solid var(--rs-focus); outline-offset: 2px; }
 input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
 button[disabled] { opacity: 0.55; cursor: default; }
 
@@ -251,6 +253,6 @@ button[disabled] { opacity: 0.55; cursor: default; }
     --rs-skim: rgb(146 64 14);
     --rs-skip: rgb(100 116 139);
     --rs-warn: rgb(180 83 9);
-    --rs-danger: rgb(217 47 76);
+    --rs-danger: rgb(192 38 63);
   }
 }

@@ -97,6 +97,55 @@ describe("BR-2 / HUD 可访问性与焦点", () => {
     a.includes(label, "按回车展开");
   });
 
+  it("HUD 模型标签显示原始值；未配置 Key 标题不在正文重复；错误态标签不与虚线框重复", async () => {
+    const env = bootHud("https://example.com/post/model");
+    await waitModel(env);
+    const root = shadow(env);
+    a.equal(root.querySelector(".src").textContent, "jev-1.13.0", "模型名应按原始值显示");
+
+    const nokey = bootHud("https://example.com/post/nokey2", {
+      onRuntimeSendMessage: () =>
+        Promise.resolve({ ok: false, error: { code: "NO_KEY", message: "尚未配置 TypeSafe API Key。" } })
+    });
+    await waitFor(() => shadow(nokey) && shadow(nokey).querySelector(".card.guide"), { label: "引导卡" });
+    const guideText = shadow(nokey).querySelector(".card.guide").textContent;
+    a.equal(guideText.split("尚未配置 TypeSafe API Key").length - 1, 1, "标题与正文不应重复同一句");
+
+    const err = bootHud("https://example.com/post/timeout", {
+      onRuntimeSendMessage: () =>
+        Promise.resolve({ ok: false, error: { code: "TIMEOUT", message: "请求超时（1200ms）。" } })
+    });
+    await waitFor(() => shadow(err) && shadow(err).querySelector(".warn.err"), { label: "错误条" });
+    const errRoot = shadow(err);
+    a.equal(errRoot.querySelector(".src").textContent, "失败");
+    const status = errRoot.querySelector(".evalstatus").textContent;
+    a.includes(status, "模型评估未完成");
+    a.notEqual(errRoot.querySelector(".src").textContent.trim(), status.trim());
+  });
+
+  it("错误态与仅本地模式的综合分进度线不显示填充（只留轨道）", async () => {
+    const err = bootHud("https://example.com/post/timeout2", {
+      onRuntimeSendMessage: () =>
+        Promise.resolve({ ok: false, error: { code: "TIMEOUT", message: "请求超时（1200ms）。" } })
+    });
+    await waitFor(() => shadow(err) && shadow(err).querySelector(".warn.err"), { label: "错误条" });
+    const errFill = shadow(err).querySelector(".scalefill");
+    a.equal(errFill.style.width, "0%", "错误态不得显示综合分填充");
+
+    const local = bootHud("https://example.com/post/local2", {
+      store: { "rs.settings": { privacyMode: "none" } },
+      onRuntimeSendMessage: () => new Promise(() => {})
+    });
+    await waitFor(() => shadow(local) && shadow(local).querySelector(".card.heuristic"), { label: "仅本地卡片" });
+    const localFill = shadow(local).querySelector(".scalefill");
+    a.equal(localFill.style.width, "0%", "仅本地模式不得显示综合分填充");
+  });
+
+  it("指标条填充元素设为块级，宽高生效（防止 inline span 塌成 0 宽）", () => {
+    a.match(readFile("src/popup/popup.css"), /\.fill\s*\{[^}]*display:\s*block/);
+    a.match(readFile("src/content/hud.js"), /\.fill\s*\{[^}]*display:\s*block/);
+  });
+
   it("点角标展开时焦点进入卡片；Esc 收起并还原焦点到角标", async () => {
     const env = bootHud("https://example.com/post/focus");
     await waitModel(env);
@@ -213,6 +262,7 @@ describe("BR-2 / 深浅双主题与令牌", () => {
     a.includes(light, "--rs-read: rgb(4 120 87)");
     a.includes(light, "--rs-skim: rgb(146 64 14)");
     a.includes(light, "--rs-border-ctl: rgb(107 114 128)");
+    a.includes(light, "--rs-danger: rgb(192 38 63)", "浅色危险色需深到在 tint 背景上仍 ≥4.5:1");
   });
 });
 
@@ -255,6 +305,10 @@ describe("BR-2 / 设置页危险操作与可访问名称", () => {
     a.equal(select.tagName, "SELECT");
     const values = [...select.options].map((o) => o.value);
     a.deepEqual(values, ["5000", "9000", "30000", "0"]);
+  });
+
+  it("危险确认条的按钮（含取消）始终有 focus 焦点环", () => {
+    a.match(readFile("src/options/options.css"), /\.confirmbar button:focus[\s\S]*outline:\s*2px solid var\(--rs-focus\)/);
   });
 });
 
