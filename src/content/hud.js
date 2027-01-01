@@ -1379,19 +1379,19 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || !msg.type) return false;
-    if (msg.type === (RS.MSG && RS.MSG.TOGGLE_PANEL) || msg.type === "RS_TOGGLE_PANEL") {
+    if (msg.type === RS.MSG.TOGGLE_PANEL) {
       toggle();
       sendResponse({ ok: true, expanded: S.expanded });
       return false;
     }
-    if (msg.type === (RS.MSG && RS.MSG.FORCE_REFRESH) || msg.type === "RS_FORCE_REFRESH") {
+    if (msg.type === RS.MSG.FORCE_REFRESH) {
       show();
       expand(true);
       evaluate(true);
       sendResponse({ ok: true });
       return false;
     }
-    if (msg.type === (RS.MSG && RS.MSG.GET_HUD_STATE) || msg.type === "RS_GET_HUD_STATE") {
+    if (msg.type === RS.MSG.GET_HUD_STATE) {
       sendResponse({
         ok: true,
         mounted: S.mounted,

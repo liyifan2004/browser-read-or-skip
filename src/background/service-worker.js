@@ -416,7 +416,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  if (type === "RS_CLEAR_BADGE") {
+  if (type === RS.MSG.CLEAR_BADGE) {
     chrome.action.setBadgeText({ text: "" });
     sendResponse({ ok: true });
     return false;
@@ -435,7 +435,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 async function waitForHud(tabId) {
   for (let i = 0; i < 25; i++) {
     try {
-      const st = await chrome.tabs.sendMessage(tabId, { type: "RS_GET_HUD_STATE" });
+      const st = await chrome.tabs.sendMessage(tabId, { type: RS.MSG.GET_HUD_STATE });
       if (st && st.ok && st.mounted) return st;
     } catch (e) {
       /* HUD 还在初始化 */
@@ -451,7 +451,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (!tab || tab.id == null) return;
   let first = null;
   try {
-    first = await chrome.tabs.sendMessage(tab.id, { type: "RS_TOGGLE_PANEL" });
+    first = await chrome.tabs.sendMessage(tab.id, { type: RS.MSG.TOGGLE_PANEL });
   } catch (e) {
     first = null;
   }
@@ -462,7 +462,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: RS.HUD_SCRIPTS });
     const st = await waitForHud(tab.id);
-    if (st && !st.expanded) await chrome.tabs.sendMessage(tab.id, { type: "RS_TOGGLE_PANEL" });
+    if (st && !st.expanded) await chrome.tabs.sendMessage(tab.id, { type: RS.MSG.TOGGLE_PANEL });
   } catch (e) {
     /* 页面不可注入（受限站点等）或注入被拒绝，忽略 */
   }
