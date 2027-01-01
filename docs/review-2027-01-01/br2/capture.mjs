@@ -11,6 +11,7 @@
  * - 输出到 docs/review-2027-01-01/br2/，并生成 manifest.json。
  */
 import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -39,6 +40,13 @@ const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
 const OUT_DIR = HERE;
 const MANIFEST_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+const SOURCE_COMMIT = (() => {
+  try {
+    return execSync("git rev-parse HEAD", { cwd: ROOT, encoding: "utf8" }).trim();
+  } catch (e) {
+    return "";
+  }
+})();
 
 const HUD_FILES = [
   "src/lib/namespace.js",
@@ -389,6 +397,17 @@ async function captureOptions() {
       await page.waitForTimeout(150);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(150);
+      const focusMeasured = await page.evaluate(() => {
+        const el = document.activeElement;
+        const cs = el ? getComputedStyle(el) : null;
+        return {
+          activeElementId: el ? el.id : null,
+          outlineStyle: cs ? cs.outlineStyle : null,
+          outlineWidth: cs ? cs.outlineWidth : null,
+          outlineColor: cs ? cs.outlineColor : null,
+          outlineOffset: cs ? cs.outlineOffset : null
+        };
+      });
       await shot(
         page,
         `options_danger_reset_confirm_${scheme}_960.png`,
@@ -397,7 +416,8 @@ async function captureOptions() {
           state: "点击「恢复默认设置（会清空 API Key）」后的内联确认条",
           theme: scheme,
           viewport: "960×900",
-          notes: "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦"
+          measured: focusMeasured,
+          notes: "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦并有 2px 焦点环"
         }
       );
       await context.close();
@@ -529,7 +549,17 @@ async function capturePopup() {
       const metrics = await page.evaluate(() => ({
         bodyWidth: document.body.scrollWidth,
         bodyHeight: document.body.scrollHeight,
-        viewport: { w: innerWidth, h: innerHeight }
+        viewport: { w: innerWidth, h: innerHeight },
+        fills: [...document.querySelectorAll("#metrics .fill")].map((el) => {
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          return {
+            widthPx: Math.round(r.width * 100) / 100,
+            heightPx: Math.round(r.height * 100) / 100,
+            display: cs.display,
+            background: cs.backgroundColor
+          };
+        })
       }));
       await shot(page, filename, {
         page: "popup",
@@ -723,11 +753,39 @@ async function captureHud() {
       for (const st of states) {
         const { context, page, errors } = await openHud({ width, height: 800 }, scheme, st.config, st.waitFn);
         const filename = `hud_${st.name}_${scheme}_${width}.png`;
+        const hudMeasured = await page.evaluate(() => {
+          const root = document.getElementById("read-or-skip-host").shadowRoot;
+          const fills = [...root.querySelectorAll(".metrics .fill")].map((el) => {
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return {
+              widthPx: Math.round(r.width * 100) / 100,
+              heightPx: Math.round(r.height * 100) / 100,
+              display: cs.display,
+              background: cs.backgroundColor
+            };
+          });
+          const sf = root.querySelector(".scalefill");
+          const sfr = sf ? sf.getBoundingClientRect() : null;
+          const srcEl = root.querySelector(".src");
+          return {
+            fills,
+            scaleFill: sf
+              ? {
+                  styleWidth: sf.style.width,
+                  renderedWidthPx: sfr ? Math.round(sfr.width * 100) / 100 : 0,
+                  background: getComputedStyle(sf).backgroundColor
+                }
+              : null,
+            srcTag: srcEl ? srcEl.textContent : null
+          };
+        });
         await shot(page, filename, {
           page: "hud",
           state: st.label,
           theme: scheme,
           viewport: `${width}×800`,
+          measured: hudMeasured,
           notes: "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
         });
         if (errors.length) console.warn("hud errors", st.name, scheme, width, errors);
@@ -850,6 +908,7 @@ try {
       {
         task: "BR-2 体验波次 2",
         root: ROOT,
+        sourceCommit: SOURCE_COMMIT,
         extensionVersion: MANIFEST_JSON.version,
         capturedAt: new Date().toISOString(),
         method:

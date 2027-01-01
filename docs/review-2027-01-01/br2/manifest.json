@@ -1,8 +1,9 @@
 {
   "task": "BR-2 体验波次 2",
   "root": "/Users/liyifan/Projects/browser-read-or-skip",
+  "sourceCommit": "f2ac677629c6a4d367ef7353878b6e596cc118c2",
   "extensionVersion": "1.2.2",
-  "capturedAt": "2027-01-01T01:34:45.044Z",
+  "capturedAt": "2027-01-01T01:57:14.185Z",
   "method": "真实 Google Chrome 159（Playwright headless）渲染扩展页面 HTML/CSS/JS；chrome.* 使用本地模拟层注入，状态通过 store/hudState/runtimeResponse 显式给出；未访问网络、未调用真实 API、未使用真实 Key。HUD 通过本地 HTTP 夹具页按 RS.HUD_SCRIPTS 清单加载内容脚本；SERP 用 route.fulfill 提供本地 Google 结果 DOM 夹具。",
   "entries": [
     {
@@ -35,7 +36,14 @@
       "state": "点击「恢复默认设置（会清空 API Key）」后的内联确认条",
       "theme": "dark",
       "viewport": "960×900",
-      "notes": "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦"
+      "measured": {
+        "activeElementId": "resetCancel",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(127, 176, 255)",
+        "outlineOffset": "2px"
+      },
+      "notes": "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦并有 2px 焦点环"
     },
     {
       "file": "options_savebar_dirty_dark_960.png",
@@ -82,7 +90,14 @@
       "state": "点击「恢复默认设置（会清空 API Key）」后的内联确认条",
       "theme": "light",
       "viewport": "960×900",
-      "notes": "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦"
+      "measured": {
+        "activeElementId": "resetCancel",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(29, 78, 216)",
+        "outlineOffset": "2px"
+      },
+      "notes": "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦并有 2px 焦点环"
     },
     {
       "file": "options_savebar_dirty_light_960.png",
@@ -111,7 +126,33 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ]
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -127,7 +168,33 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": [
+          {
+            "widthPx": 3.63,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ]
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -143,7 +210,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -159,7 +227,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -175,7 +244,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -191,7 +261,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -207,7 +278,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -223,7 +295,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -247,7 +320,33 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ]
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -263,7 +362,33 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": [
+          {
+            "widthPx": 3.63,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ]
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -279,7 +404,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -295,7 +421,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -311,7 +438,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -327,7 +455,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -343,7 +472,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -359,7 +489,8 @@
         "viewport": {
           "w": 372,
           "h": 600
-        }
+        },
+        "fills": []
       },
       "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
     },
@@ -377,6 +508,40 @@
       "state": "最终结论：值得认真读",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(74, 222, 158)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -385,6 +550,40 @@
       "state": "最终结论：快速扫",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 131.03,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 109.19,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "62%",
+          "renderedWidthPx": 214.52,
+          "background": "rgb(242, 193, 78)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -393,6 +592,40 @@
       "state": "最终结论：可以跳过",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 21.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 14.55,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 54.59,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 72.8,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "15%",
+          "renderedWidthPx": 51.89,
+          "background": "rgb(167, 176, 190)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -401,6 +634,40 @@
       "state": "本地初判，模型评估中（请求挂起）",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(94, 102, 117)"
+        },
+        "srcTag": "不作最终结论"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -409,6 +676,40 @@
       "state": "仅本地模式（privacyMode=none）",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(94, 102, 117)"
+        },
+        "srcTag": "仅本地模式"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -417,6 +718,11 @@
       "state": "未配置 Key 引导卡",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [],
+        "scaleFill": null,
+        "srcTag": null
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -425,6 +731,40 @@
       "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(74, 222, 158)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -433,6 +773,40 @@
       "state": "超时错误态（保留中性本地初判 + 重试入口）",
       "theme": "dark",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(94, 102, 117)"
+        },
+        "srcTag": "失败"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -441,6 +815,40 @@
       "state": "最终结论：值得认真读",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(74, 222, 158)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -449,6 +857,40 @@
       "state": "最终结论：快速扫",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 131.03,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 109.19,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "62%",
+          "renderedWidthPx": 214.52,
+          "background": "rgb(242, 193, 78)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -457,6 +899,40 @@
       "state": "最终结论：可以跳过",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 21.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 14.55,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 54.59,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 72.8,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "15%",
+          "renderedWidthPx": 51.89,
+          "background": "rgb(167, 176, 190)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -465,6 +941,40 @@
       "state": "本地初判，模型评估中（请求挂起）",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(94, 102, 117)"
+        },
+        "srcTag": "不作最终结论"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -473,6 +983,40 @@
       "state": "仅本地模式（privacyMode=none）",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(94, 102, 117)"
+        },
+        "srcTag": "仅本地模式"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -481,6 +1025,11 @@
       "state": "未配置 Key 引导卡",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [],
+        "scaleFill": null,
+        "srcTag": null
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -489,6 +1038,40 @@
       "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(74, 222, 158)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -497,6 +1080,40 @@
       "state": "超时错误态（保留中性本地初判 + 重试入口）",
       "theme": "dark",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(59, 130, 246)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(94, 102, 117)"
+        },
+        "srcTag": "失败"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -505,6 +1122,40 @@
       "state": "最终结论：值得认真读",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(4, 120, 87)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -513,6 +1164,40 @@
       "state": "最终结论：快速扫",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 131.03,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 109.19,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "62%",
+          "renderedWidthPx": 214.52,
+          "background": "rgb(146, 64, 14)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -521,6 +1206,40 @@
       "state": "最终结论：可以跳过",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 21.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 14.55,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 54.59,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 72.8,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "15%",
+          "renderedWidthPx": 51.89,
+          "background": "rgb(100, 116, 139)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -529,6 +1248,40 @@
       "state": "本地初判，模型评估中（请求挂起）",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(107, 114, 128)"
+        },
+        "srcTag": "不作最终结论"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -537,6 +1290,40 @@
       "state": "仅本地模式（privacyMode=none）",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(107, 114, 128)"
+        },
+        "srcTag": "仅本地模式"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -545,6 +1332,11 @@
       "state": "未配置 Key 引导卡",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [],
+        "scaleFill": null,
+        "srcTag": null
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -553,6 +1345,40 @@
       "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(4, 120, 87)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -561,6 +1387,40 @@
       "state": "超时错误态（保留中性本地初判 + 重试入口）",
       "theme": "light",
       "viewport": "1200×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(107, 114, 128)"
+        },
+        "srcTag": "失败"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -569,6 +1429,40 @@
       "state": "最终结论：值得认真读",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(4, 120, 87)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -577,6 +1471,40 @@
       "state": "最终结论：快速扫",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 131.03,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 109.19,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "62%",
+          "renderedWidthPx": 214.52,
+          "background": "rgb(146, 64, 14)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -585,6 +1513,40 @@
       "state": "最终结论：可以跳过",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 21.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 14.55,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 54.59,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 72.8,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "15%",
+          "renderedWidthPx": 51.89,
+          "background": "rgb(100, 116, 139)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -593,6 +1555,40 @@
       "state": "本地初判，模型评估中（请求挂起）",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(107, 114, 128)"
+        },
+        "srcTag": "不作最终结论"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -601,6 +1597,40 @@
       "state": "仅本地模式（privacyMode=none）",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(107, 114, 128)"
+        },
+        "srcTag": "仅本地模式"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -609,6 +1639,11 @@
       "state": "未配置 Key 引导卡",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [],
+        "scaleFill": null,
+        "srcTag": null
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -617,6 +1652,40 @@
       "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 171.08,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 141.95,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 160.16,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 112.83,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "88%",
+          "renderedWidthPx": 304.47,
+          "background": "rgb(4, 120, 87)"
+        },
+        "srcTag": "jev-1.13.0"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {
@@ -625,6 +1694,40 @@
       "state": "超时错误态（保留中性本地初判 + 重试入口）",
       "theme": "light",
       "viewport": "640×800",
+      "measured": {
+        "fills": [
+          {
+            "widthPx": 152.88,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 100.09,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          },
+          {
+            "widthPx": 91,
+            "heightPx": 6,
+            "display": "block",
+            "background": "rgb(37, 99, 235)"
+          }
+        ],
+        "scaleFill": {
+          "styleWidth": "0%",
+          "renderedWidthPx": 0,
+          "background": "rgb(107, 114, 128)"
+        },
+        "srcTag": "失败"
+      },
       "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
     },
     {

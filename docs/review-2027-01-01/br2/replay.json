@@ -1,5 +1,6 @@
 {
-  "startedAt": "2027-01-01T01:34:45.763Z",
+  "sourceCommit": "f2ac677629c6a4d367ef7353878b6e596cc118c2",
+  "startedAt": "2027-01-01T01:57:14.848Z",
   "assertions": {},
   "scenarios": {
     "expandCollapse": {
@@ -16,7 +17,15 @@
         "id": "read-or-skip-host",
         "tag": "DIV"
       },
+      "new_elements_added": 0,
       "new_placeholders": 0,
+      "added_detail": {
+        "added_elements_total": 0,
+        "added_floating_elements": 0,
+        "added_occupying_elements": 0,
+        "floating_samples": [],
+        "occupying_samples": []
+      },
       "before": {
         "cardDisplay": "block",
         "cardRect": {
@@ -46,10 +55,10 @@
         },
         "pillDisplay": "flex",
         "pillRect": {
-          "x": 1042.0704345703125,
-          "y": 744.42333984375,
-          "w": 139.015380859375,
-          "h": 39.480712890625
+          "x": 1042.469970703125,
+          "y": 745.4821166992188,
+          "w": 138.21630859375,
+          "h": 39.25384521484375
         },
         "activeAct": null,
         "activeClass": "pill",
@@ -117,9 +126,20 @@
       "page_bbox_max_delta_after_undo_px": 0,
       "elementFromPoint_undo_button": "read-or-skip-host",
       "undo_restored_hud": true,
-      "new_placeholders": 0
+      "new_elements_added": 2,
+      "new_placeholders": 0,
+      "added_detail": {
+        "added_elements_total": 2,
+        "added_floating_elements": 2,
+        "added_occupying_elements": 0,
+        "floating_samples": [
+          "SPAN.tmsg",
+          "BUTTON.tbtn"
+        ],
+        "occupying_samples": []
+      }
     }
   },
-  "finishedAt": "2027-01-01T01:34:49.137Z",
+  "finishedAt": "2027-01-01T01:57:18.242Z",
   "passed": true
 }

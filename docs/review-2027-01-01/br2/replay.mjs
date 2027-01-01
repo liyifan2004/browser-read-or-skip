@@ -15,6 +15,7 @@
  * 输出 docs/review-2027-01-01/br2/replay.json。
  */
 import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -199,7 +200,61 @@ async function newPage() {
     return root && root.querySelector(".plabel")?.textContent === "值得读" && root.querySelector(".card")?.style.display === "block";
   });
   await page.waitForTimeout(250);
+  // 真实统计交互过程中新增到 shadow root 的元素节点
+  await page.evaluate(() => {
+    const host = document.getElementById("read-or-skip-host");
+    const root = host.shadowRoot;
+    window.__mutAdded = [];
+    window.__mutObs = new MutationObserver((muts) => {
+      for (const m of muts) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1) window.__mutAdded.push(n);
+        }
+      }
+    });
+    window.__mutObs.observe(root, { childList: true, subtree: true });
+    window.__resetMut = () => {
+      window.__mutAdded = [];
+    };
+  });
   return { context, page };
+}
+
+/** 统计自上次 reset 以来新增元素：总数 + 其中真正占位的（非 fixed/absolute 浮层后代） */
+async function addedStats(page) {
+  return page.evaluate(() => {
+    const list = window.__mutAdded || [];
+    const nonOccupying = [];
+    const occupying = [];
+    for (const n of list) {
+      if (!n.isConnected) continue;
+      let cur = n;
+      let floating = false;
+      while (cur && cur.nodeType === 1) {
+        const cs = getComputedStyle(cur);
+        if (cs.position === "fixed" || cs.position === "absolute") {
+          floating = true;
+          break;
+        }
+        if (cur.classList && (cur.classList.contains("card") || cur.classList.contains("wrap") || cur.id === "read-or-skip-host")) {
+          break;
+        }
+        cur = cur.parentElement;
+      }
+      (floating ? nonOccupying : occupying).push({
+        tag: n.tagName,
+        cls: typeof n.className === "string" ? n.className : "",
+        text: (n.textContent || "").trim().slice(0, 20)
+      });
+    }
+    return {
+      added_elements_total: list.length,
+      added_floating_elements: nonOccupying.length,
+      added_occupying_elements: occupying.length,
+      floating_samples: nonOccupying.map((x) => x.tag + (x.cls ? "." + x.cls.split(/\s+/).join(".") : "")),
+      occupying_samples: occupying.map((x) => x.tag + (x.cls ? "." + x.cls.split(/\s+/).join(".") : ""))
+    };
+  });
 }
 
 /** 记录页面文章元素的绝对 bbox */
@@ -301,13 +356,25 @@ async function center(page, selector, inCard = true) {
   );
 }
 
-const report = { startedAt: new Date().toISOString(), assertions: {}, scenarios: {} };
+const report = {
+  sourceCommit: (() => {
+    try {
+      return execSync("git rev-parse HEAD", { cwd: ROOT, encoding: "utf8" }).trim();
+    } catch (e) {
+      return "";
+    }
+  })(),
+  startedAt: new Date().toISOString(),
+  assertions: {},
+  scenarios: {}
+};
 
 /** 场景 1：展开 / 收起 / Esc 焦点还原 */
 {
   const { context, page } = await newPage();
   const pageBefore = await pageBoxes(page);
   const beforeInfo = await shadowInfo(page);
+  await page.evaluate(() => window.__resetMut());
 
   // 1) 收起卡片（真实鼠标点击收起按钮）
   const collapse = await center(page, '[data-act="collapse"]');
@@ -334,6 +401,7 @@ const report = { startedAt: new Date().toISOString(), assertions: {}, scenarios:
   const pageEsc = await pageBoxes(page);
   const dEsc = maxDelta(pageBefore, pageEsc);
   const pillHitAfter = await hostHit(page, pill.x, pill.y);
+  const expandAdded = await addedStats(page);
 
   report.scenarios.expandCollapse = {
     page_bbox_max_delta_after_collapse_px: dCollapse.maxDelta,
@@ -343,13 +411,16 @@ const report = { startedAt: new Date().toISOString(), assertions: {}, scenarios:
     focus_restored_to_pill_on_esc: escInfo.activeIsPill === true,
     elementFromPoint_pill_center_before: pillHitBefore,
     elementFromPoint_pill_center_after_esc: pillHitAfter,
-    new_placeholders: 0,
+    new_elements_added: expandAdded.added_elements_total,
+    new_placeholders: expandAdded.added_occupying_elements,
+    added_detail: expandAdded,
     before: beforeInfo,
     after: escInfo
   };
   assert.ok(dCollapse.maxDelta <= 0.5, "收起后页面 bbox 变化 " + dCollapse.maxDelta);
   assert.ok(dExpand.maxDelta <= 0.5, "展开后页面 bbox 变化 " + dExpand.maxDelta);
   assert.ok(dEsc.maxDelta <= 0.5, "Esc 后页面 bbox 变化 " + dEsc.maxDelta);
+  assert.equal(expandAdded.added_occupying_elements, 0, "展开/收起过程中不应新增占位元素");
   assert.equal(expandedInfo.activeAct, "collapse", "展开后焦点应进入卡片");
   assert.equal(escInfo.activeIsPill, true, "Esc 收起后焦点应还原到角标");
   assert.equal(pillHitBefore && pillHitBefore.id, "read-or-skip-host");
@@ -563,6 +634,7 @@ const report = { startedAt: new Date().toISOString(), assertions: {}, scenarios:
   const { context, page } = await newPage();
   const pageBefore = await pageBoxes(page);
   const infoBefore = await shadowInfo(page);
+  await page.evaluate(() => window.__resetMut());
   const pause = await center(page, '[data-act="pause"]');
   await page.mouse.click(pause.x, pause.y);
   await page.waitForTimeout(80);
@@ -579,6 +651,7 @@ const report = { startedAt: new Date().toISOString(), assertions: {}, scenarios:
     return t && !t.hidden && t.textContent.includes("已暂停");
   });
   await page.waitForTimeout(120);
+  const toastAdded = await addedStats(page);
   const toastState = await page.evaluate(() => {
     const root = document.getElementById("read-or-skip-host").shadowRoot;
     const t = root.querySelector(".toast");
@@ -618,9 +691,12 @@ const report = { startedAt: new Date().toISOString(), assertions: {}, scenarios:
     page_bbox_max_delta_after_undo_px: dUndo.maxDelta,
     elementFromPoint_undo_button: toastState.undoHit,
     undo_restored_hud: infoAfterUndo.cardDisplay === "block" && infoAfterUndo.hostCount === 1,
-    new_placeholders: 0
+    new_elements_added: toastAdded.added_elements_total,
+    new_placeholders: toastAdded.added_occupying_elements,
+    added_detail: toastAdded
   };
   assert.equal(toastState.position, "fixed");
+  assert.equal(toastAdded.added_occupying_elements, 0, "撤销提示新增元素必须全部位于 fixed 浮层内");
   assert.equal(toastState.undoHit, "read-or-skip-host", "撤销按钮应命中 HUD 宿主");
   assert.ok(dPause.maxDelta <= 0.5, "撤销提示不应推动页面");
   assert.ok(dUndo.maxDelta <= 0.5);
