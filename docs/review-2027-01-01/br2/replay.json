@@ -1,0 +1,125 @@
+{
+  "startedAt": "2027-01-01T01:32:11.523Z",
+  "assertions": {},
+  "scenarios": {
+    "expandCollapse": {
+      "page_bbox_max_delta_after_collapse_px": 0,
+      "page_bbox_max_delta_after_expand_px": 0,
+      "page_bbox_max_delta_after_esc_px": 0,
+      "focus_entered_card_on_expand": true,
+      "focus_restored_to_pill_on_esc": true,
+      "elementFromPoint_pill_center_before": {
+        "id": "read-or-skip-host",
+        "tag": "DIV"
+      },
+      "elementFromPoint_pill_center_after_esc": {
+        "id": "read-or-skip-host",
+        "tag": "DIV"
+      },
+      "new_placeholders": 0,
+      "before": {
+        "cardDisplay": "block",
+        "cardRect": {
+          "x": 834,
+          "y": 462.25,
+          "w": 348,
+          "h": 319.75
+        },
+        "pillDisplay": "none",
+        "pillRect": null,
+        "activeAct": null,
+        "activeClass": null,
+        "activeIsPill": false,
+        "shadowElementCount": 69,
+        "bodyChildrenBeforeHost": false,
+        "hostCount": 1,
+        "pageScrollHeight": 938,
+        "pageWidth": 1200
+      },
+      "after": {
+        "cardDisplay": "none",
+        "cardRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "pillDisplay": "flex",
+        "pillRect": {
+          "x": 1042.4677734375,
+          "y": 745.4765014648438,
+          "w": 138.220703125,
+          "h": 39.2550048828125
+        },
+        "activeAct": null,
+        "activeClass": "pill",
+        "activeIsPill": true,
+        "shadowElementCount": 69,
+        "bodyChildrenBeforeHost": false,
+        "hostCount": 1,
+        "pageScrollHeight": 938,
+        "pageWidth": 1200
+      }
+    },
+    "pauseMenu": {
+      "menu_position": "absolute",
+      "aria_expanded_when_open": "true",
+      "focus_on_first_item": true,
+      "page_bbox_max_delta_open_px": 0,
+      "card_content_bbox_max_delta_open_px": 0,
+      "page_bbox_max_delta_after_esc_px": 0,
+      "new_elements_while_open": 0,
+      "elementFromPoint_pause_before": {
+        "id": "read-or-skip-host",
+        "tag": "DIV"
+      },
+      "elementFromPoint_pause_after": {
+        "id": "read-or-skip-host",
+        "tag": "DIV"
+      },
+      "elementFromPoint_menu_item": {
+        "id": "read-or-skip-host",
+        "tag": "DIV"
+      },
+      "esc_closes_menu_focus_back_to_pause_btn": true,
+      "esc_keeps_card_open": true,
+      "outside_click_closes_menu": true
+    },
+    "drag": {
+      "card_drag_moved_by_px": {
+        "x": -90,
+        "y": -60
+      },
+      "card_relative_bbox_max_delta_during_drag_px": 0,
+      "card_relative_bbox_max_delta_after_drag_px": 0,
+      "page_bbox_max_delta_during_drag_px": 0,
+      "page_bbox_max_delta_after_drag_px": 0,
+      "new_elements_during_card_drag": 0,
+      "elementFromPoint_path_during_card_drag": [
+        "read-or-skip-host"
+      ],
+      "page_scroll_size_unchanged": true,
+      "pill_drag_moved_by_px": {
+        "x": 70,
+        "y": -47
+      },
+      "page_bbox_max_delta_after_pill_drag_px": 0,
+      "new_elements_during_pill_drag": 0,
+      "elementFromPoint_path_during_pill_drag": [
+        "read-or-skip-host"
+      ],
+      "pill_drag_did_not_expand_card": true
+    },
+    "undoToast": {
+      "toast_position": "fixed",
+      "toast_text": "已暂停此站 1 小时撤销",
+      "page_bbox_max_delta_while_toast_shown_px": 0,
+      "page_bbox_max_delta_after_undo_px": 0,
+      "elementFromPoint_undo_button": "read-or-skip-host",
+      "undo_restored_hud": true,
+      "new_placeholders": 0
+    }
+  },
+  "finishedAt": "2027-01-01T01:32:14.899Z",
+  "passed": true
+}

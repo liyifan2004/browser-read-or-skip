@@ -1,0 +1,717 @@
+{
+  "task": "BR-2 体验波次 2",
+  "root": "/Users/liyifan/Projects/browser-read-or-skip",
+  "extensionVersion": "1.2.2",
+  "capturedAt": "2027-01-01T01:31:34.087Z",
+  "method": "真实 Google Chrome 159（Playwright headless）渲染扩展页面 HTML/CSS/JS；chrome.* 使用本地模拟层注入，状态通过 store/hudState/runtimeResponse 显式给出；未访问网络、未调用真实 API、未使用真实 Key。HUD 通过本地 HTTP 夹具页按 RS.HUD_SCRIPTS 清单加载内容脚本；SERP 用 route.fulfill 提供本地 Google 结果 DOM 夹具。",
+  "entries": [
+    {
+      "file": "options_firstrun_consent_dark_960.png",
+      "page": "options",
+      "state": "首次打开（未同意）顶部",
+      "theme": "dark",
+      "viewport": "960×1000",
+      "notes": "版本条读取 manifest 动态版本并显示原始模型 ID；首次同意面板默认仅标题与摘要"
+    },
+    {
+      "file": "options_full_dark_960.png",
+      "page": "options",
+      "state": "已配置全页（隐藏 fixed 保存条，保存条见 options_savebar_dirty）",
+      "theme": "dark",
+      "viewport": "960px 宽",
+      "notes": "分组顺序：总开关→模型连接→关注主题→隐私与发送→页面浮层显示→搜索结果标注→跳过站点→高级→用量与数据→危险操作（独立成区）"
+    },
+    {
+      "file": "options_full_dark_560.png",
+      "page": "options",
+      "state": "已配置全页（隐藏 fixed 保存条，保存条见 options_savebar_dirty）",
+      "theme": "dark",
+      "viewport": "560px 宽",
+      "notes": "分组顺序：总开关→模型连接→关注主题→隐私与发送→页面浮层显示→搜索结果标注→跳过站点→高级→用量与数据→危险操作（独立成区）"
+    },
+    {
+      "file": "options_danger_reset_confirm_dark_960.png",
+      "page": "options",
+      "state": "点击「恢复默认设置（会清空 API Key）」后的内联确认条",
+      "theme": "dark",
+      "viewport": "960×900",
+      "notes": "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦"
+    },
+    {
+      "file": "options_savebar_dirty_dark_960.png",
+      "page": "options",
+      "state": "修改设置后底部保存条（脏检查）",
+      "theme": "dark",
+      "viewport": "960×900",
+      "notes": "保存按钮仅在脏态可用；文案与实际保存模型一致（修改后点保存并应用）；离开页面会触发 beforeunload"
+    },
+    {
+      "file": "options_topics_delete_dark_960.png",
+      "page": "options",
+      "state": "关注主题面板：删除按钮 24×24 + SVG 图标 + aria-label + 焦点环",
+      "theme": "dark",
+      "viewport": "960（面板裁切）"
+    },
+    {
+      "file": "options_firstrun_consent_light_960.png",
+      "page": "options",
+      "state": "首次打开（未同意）顶部",
+      "theme": "light",
+      "viewport": "960×1000",
+      "notes": "版本条读取 manifest 动态版本并显示原始模型 ID；首次同意面板默认仅标题与摘要"
+    },
+    {
+      "file": "options_full_light_960.png",
+      "page": "options",
+      "state": "已配置全页（隐藏 fixed 保存条，保存条见 options_savebar_dirty）",
+      "theme": "light",
+      "viewport": "960px 宽",
+      "notes": "分组顺序：总开关→模型连接→关注主题→隐私与发送→页面浮层显示→搜索结果标注→跳过站点→高级→用量与数据→危险操作（独立成区）"
+    },
+    {
+      "file": "options_full_light_560.png",
+      "page": "options",
+      "state": "已配置全页（隐藏 fixed 保存条，保存条见 options_savebar_dirty）",
+      "theme": "light",
+      "viewport": "560px 宽",
+      "notes": "分组顺序：总开关→模型连接→关注主题→隐私与发送→页面浮层显示→搜索结果标注→跳过站点→高级→用量与数据→危险操作（独立成区）"
+    },
+    {
+      "file": "options_danger_reset_confirm_light_960.png",
+      "page": "options",
+      "state": "点击「恢复默认设置（会清空 API Key）」后的内联确认条",
+      "theme": "light",
+      "viewport": "960×900",
+      "notes": "危险操作独立面板，与上一组 32px 间距 + 分割线；确认前不改数据；取消按钮获焦"
+    },
+    {
+      "file": "options_savebar_dirty_light_960.png",
+      "page": "options",
+      "state": "修改设置后底部保存条（脏检查）",
+      "theme": "light",
+      "viewport": "960×900",
+      "notes": "保存按钮仅在脏态可用；文案与实际保存模型一致（修改后点保存并应用）；离开页面会触发 beforeunload"
+    },
+    {
+      "file": "options_topics_delete_light_960.png",
+      "page": "options",
+      "state": "关注主题面板：删除按钮 24×24 + SVG 图标 + aria-label + 焦点环",
+      "theme": "light",
+      "viewport": "960（面板裁切）"
+    },
+    {
+      "file": "popup_result_dark_372.png",
+      "page": "popup",
+      "state": "最终模型结论（verdict=read）",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 506,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_heuristic_dark_372.png",
+      "page": "popup",
+      "state": "本地初判，模型评估中",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 530,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_nokey_dark_372.png",
+      "page": "popup",
+      "state": "已同意但未填 API Key 引导",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 245,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_consent_dark_372.png",
+      "page": "popup",
+      "state": "首次同意引导",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 265,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_paused_dark_372.png",
+      "page": "popup",
+      "state": "站点已暂停（独立文案 + 恢复评估行）",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 462,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_blocked_dark_372.png",
+      "page": "popup",
+      "state": "站点已屏蔽（跳过评估名单 + 解除屏蔽行）",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 462,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_notready_dark_372.png",
+      "page": "popup",
+      "state": "页面已就绪但尚无结果（提供刷新页面动作）",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 446,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_error_dark_372.png",
+      "page": "popup",
+      "state": "浮层没能启动（错误态含原因与重新加载）",
+      "theme": "dark",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 428,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_reeval_pending_dark_372.png",
+      "page": "popup",
+      "state": "点击「重新评估」后的等待态（不再 900ms 强制关闭）",
+      "theme": "dark",
+      "viewport": "372×600",
+      "notes": "按钮禁用并显示「评估中…」，状态条说明结果也会显示在页面浮层"
+    },
+    {
+      "file": "popup_result_light_372.png",
+      "page": "popup",
+      "state": "最终模型结论（verdict=read）",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 506,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_heuristic_light_372.png",
+      "page": "popup",
+      "state": "本地初判，模型评估中",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 530,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_nokey_light_372.png",
+      "page": "popup",
+      "state": "已同意但未填 API Key 引导",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 245,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_consent_light_372.png",
+      "page": "popup",
+      "state": "首次同意引导",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 265,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_paused_light_372.png",
+      "page": "popup",
+      "state": "站点已暂停（独立文案 + 恢复评估行）",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 462,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_blocked_light_372.png",
+      "page": "popup",
+      "state": "站点已屏蔽（跳过评估名单 + 解除屏蔽行）",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 462,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_notready_light_372.png",
+      "page": "popup",
+      "state": "页面已就绪但尚无结果（提供刷新页面动作）",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 446,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_error_light_372.png",
+      "page": "popup",
+      "state": "浮层没能启动（错误态含原因与重新加载）",
+      "theme": "light",
+      "viewport": "372×600",
+      "measured": {
+        "bodyWidth": 372,
+        "bodyHeight": 428,
+        "viewport": {
+          "w": 372,
+          "h": 600
+        }
+      },
+      "notes": "真实 Chrome 渲染 popup.html（固定 372px 宽）"
+    },
+    {
+      "file": "popup_reeval_pending_light_372.png",
+      "page": "popup",
+      "state": "点击「重新评估」后的等待态（不再 900ms 强制关闭）",
+      "theme": "light",
+      "viewport": "372×600",
+      "notes": "按钮禁用并显示「评估中…」，状态条说明结果也会显示在页面浮层"
+    },
+    {
+      "file": "hud_read_dark_1200.png",
+      "page": "hud",
+      "state": "最终结论：值得认真读",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skim_dark_1200.png",
+      "page": "hud",
+      "state": "最终结论：快速扫",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skip_dark_1200.png",
+      "page": "hud",
+      "state": "最终结论：可以跳过",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_pending_dark_1200.png",
+      "page": "hud",
+      "state": "本地初判，模型评估中（请求挂起）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_local_dark_1200.png",
+      "page": "hud",
+      "state": "仅本地模式（privacyMode=none）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_nokey_dark_1200.png",
+      "page": "hud",
+      "state": "未配置 Key 引导卡",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_warning_dark_1200.png",
+      "page": "hud",
+      "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_error_dark_1200.png",
+      "page": "hud",
+      "state": "超时错误态（保留中性本地初判 + 重试入口）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_read_dark_640.png",
+      "page": "hud",
+      "state": "最终结论：值得认真读",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skim_dark_640.png",
+      "page": "hud",
+      "state": "最终结论：快速扫",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skip_dark_640.png",
+      "page": "hud",
+      "state": "最终结论：可以跳过",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_pending_dark_640.png",
+      "page": "hud",
+      "state": "本地初判，模型评估中（请求挂起）",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_local_dark_640.png",
+      "page": "hud",
+      "state": "仅本地模式（privacyMode=none）",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_nokey_dark_640.png",
+      "page": "hud",
+      "state": "未配置 Key 引导卡",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_warning_dark_640.png",
+      "page": "hud",
+      "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_error_dark_640.png",
+      "page": "hud",
+      "state": "超时错误态（保留中性本地初判 + 重试入口）",
+      "theme": "dark",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_read_light_1200.png",
+      "page": "hud",
+      "state": "最终结论：值得认真读",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skim_light_1200.png",
+      "page": "hud",
+      "state": "最终结论：快速扫",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skip_light_1200.png",
+      "page": "hud",
+      "state": "最终结论：可以跳过",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_pending_light_1200.png",
+      "page": "hud",
+      "state": "本地初判，模型评估中（请求挂起）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_local_light_1200.png",
+      "page": "hud",
+      "state": "仅本地模式（privacyMode=none）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_nokey_light_1200.png",
+      "page": "hud",
+      "state": "未配置 Key 引导卡",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_warning_light_1200.png",
+      "page": "hud",
+      "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_error_light_1200.png",
+      "page": "hud",
+      "state": "超时错误态（保留中性本地初判 + 重试入口）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_read_light_640.png",
+      "page": "hud",
+      "state": "最终结论：值得认真读",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skim_light_640.png",
+      "page": "hud",
+      "state": "最终结论：快速扫",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_skip_light_640.png",
+      "page": "hud",
+      "state": "最终结论：可以跳过",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_pending_light_640.png",
+      "page": "hud",
+      "state": "本地初判，模型评估中（请求挂起）",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_local_light_640.png",
+      "page": "hud",
+      "state": "仅本地模式（privacyMode=none）",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_nokey_light_640.png",
+      "page": "hud",
+      "state": "未配置 Key 引导卡",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_warning_light_640.png",
+      "page": "hud",
+      "state": "警告态：高度重复（理由去重、单套 SVG 图标）",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_error_light_640.png",
+      "page": "hud",
+      "state": "超时错误态（保留中性本地初判 + 重试入口）",
+      "theme": "light",
+      "viewport": "640×800",
+      "notes": "真实 Chrome 渲染本地夹具文章 + Shadow DOM 浮层；未访问外网/未调用真实 API"
+    },
+    {
+      "file": "hud_pause_menu_dark_1200.png",
+      "page": "hud",
+      "state": "暂停菜单展开（绝对定位浮层，不推动卡片内容）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "菜单含 aria-haspopup/aria-expanded、焦点进入首项；永久屏蔽可 5 秒撤销"
+    },
+    {
+      "file": "hud_pause_undo_toast_dark_1200.png",
+      "page": "hud",
+      "state": "暂停后 5 秒可撤销提示（fixed 不占位）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "点击撤销恢复 pausedSites/黑名单并重新显示浮层"
+    },
+    {
+      "file": "hud_pause_menu_light_1200.png",
+      "page": "hud",
+      "state": "暂停菜单展开（绝对定位浮层，不推动卡片内容）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "菜单含 aria-haspopup/aria-expanded、焦点进入首项；永久屏蔽可 5 秒撤销"
+    },
+    {
+      "file": "hud_pause_undo_toast_light_1200.png",
+      "page": "hud",
+      "state": "暂停后 5 秒可撤销提示（fixed 不占位）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "点击撤销恢复 pausedSites/黑名单并重新显示浮层"
+    },
+    {
+      "file": "serp_results_light_1200.png",
+      "page": "serp",
+      "state": "结果页标注：四个等级徽章 + 汇总条（可信度语义）",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "本地 Google 结果页 DOM 夹具；徽章在各自 Shadow DOM 内"
+    },
+    {
+      "file": "serp_error_light_1200.png",
+      "page": "serp",
+      "state": "结果页失败态：徽章未评估 + 汇总条「评估失败 N + 重试」",
+      "theme": "light",
+      "viewport": "1200×800",
+      "notes": "本地 Google 结果页 DOM 夹具；徽章在各自 Shadow DOM 内"
+    },
+    {
+      "file": "serp_results_dark_1200.png",
+      "page": "serp",
+      "state": "结果页标注：四个等级徽章 + 汇总条（可信度语义）",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "本地 Google 结果页 DOM 夹具；徽章在各自 Shadow DOM 内"
+    },
+    {
+      "file": "serp_error_dark_1200.png",
+      "page": "serp",
+      "state": "结果页失败态：徽章未评估 + 汇总条「评估失败 N + 重试」",
+      "theme": "dark",
+      "viewport": "1200×800",
+      "notes": "本地 Google 结果页 DOM 夹具；徽章在各自 Shadow DOM 内"
+    }
+  ],
+  "notCaptured": [
+    {
+      "item": "原生工具栏 action popup 窗口",
+      "reason": "Playwright 无法点击浏览器工具栏原生弹窗；按固定 372px 宽在标签页渲染 popup.html（与真实 popup 同源同 CSS）"
+    },
+    {
+      "item": "真实 api.typesafe.ai 模型响应与慢网进度",
+      "reason": "约束禁止调用真实外部 API；结果来自显式注入的 runtimeResponse 种子"
+    },
+    {
+      "item": "屏幕阅读器（VoiceOver/NVDA）实际播报",
+      "reason": "仅按 DOM/ARIA 与 aria-live 结构验证，未做真机读屏测试"
+    },
+    {
+      "item": "触屏 / 强制颜色模式（forced-colors）",
+      "reason": "本轮未做专项截图"
+    },
+    {
+      "item": "真实线上 Google/百度/必应结果页",
+      "reason": "使用本地 DOM 夹具，未访问外部网络"
+    }
+  ]
+}
